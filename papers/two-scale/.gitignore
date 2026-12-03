@@ -1,0 +1,11 @@
+/build/
+/upstream/
+*.aux
+*.fdb_latexmk
+*.fls
+*.log
+*.olean
+*.ilean
+*.out
+
+/.lake/

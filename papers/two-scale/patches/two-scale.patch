@@ -1,0 +1,383 @@
+--- a/grh-compact/src/New/Data/AdmissibleData.lean
++++ b/grh-compact/src/New/Data/AdmissibleData.lean
+@@ -22,14 +22,15 @@
+ structure Data (P : Parameters) where
+   /-- `logX = log x`, `logB = log b`, `logX₁ = log x₁`: the sizes are chosen on the logarithmic
+   scale. -/
+-  (logX logB logX₁ : ℝ) (s m r : ℕ) s_le : s ≤ 32 * logX
++  (logX logB logX₁ logY : ℝ) (s m r : ℕ) s_le : s ≤ 32 * logX
+   thick : Finset _
+   g : Fin 2 → ℕ
+   piG : 𝓞 P.K
+   scale : 1e12 * P.c ≤ log logB ∧ 100 * log logB ≤ logX ∧ 1e6 * logX ≤ logX₁ ∧ 1e6 * logX₁ ≤ logB ∧
+     6 * log logX₁ ≤ log logB
+-  m_mem : ↑m ∈ Icc (exp (logX / 2)) (2 * exp (logX / 2))
+-  r_mem : ↑r ∈ Icc (exp (5 * logX)) (3 * exp (5 * logX))
++  geom_scale : 100 * log logB ≤ logY ∧ logY ≤ logX ∧ logX ≤ 2 * logY
++  m_mem : ↑m ∈ Icc (exp (logY / 2)) (2 * exp (logY / 2))
++  r_mem : ↑r ∈ Icc (exp (5 * logY)) (3 * exp (5 * logY))
+   m_pow : ∃ e, m = 2 ^ (e + 1) ∧ s = (e + 1) * 22
+   r_pow : ∃ e, r = 3 ^ (e + 1)
+   thick_eq_neg_one_mod {m} (d : m ∣ P.N₁ s) : m ∣ P.N₀ * 3 ^ (.log 3 s + 5) → ∀ σ ∈ thick, P.placeClass d σ = -1
+@@ -50,6 +51,9 @@
+ 
+ /-- The scale x = exp(logX) of the data, which store its logarithm logX. -/
+ abbrev x := D.logX.exp
++
++/-- Independent geometric scale. -/
++abbrev geomScale := D.logY.exp
+ 
+ /-- The scale x₁ = exp(logX₁) of the data, which store its logarithm logX₁. -/
+ abbrev x₁ := D.logX₁.exp
+--- a/grh-compact/src/New/Data/Magnitudes.lean
++++ b/grh-compact/src/New/Data/Magnitudes.lean
+@@ -48,7 +48,7 @@
+ 
+ lemma HasLogBound.of_mem_Icc {l} (G H := F) [D.HasLogLower G l] [D.HasLogUpper H l'] (e :
+   F ∈ Icc G H := by simp) (a : ite u (l' ≤ c)
+-  (c ≤ l) := by cases u <;> grind [D.scale]) : HasLogBound D u F c := by grind [=_ exp_le_exp]
++  (c ≤ l) := by cases u <;> grind [D.scale, D.geom_scale]) : HasLogBound D u F c := by grind [=_ exp_le_exp]
+ 
+ instance (priority := low) hasLogBound_natCast [NeZero A] :
+   HasLogBound D u A (ite u A 0) := by grind
+@@ -83,11 +83,11 @@
+ 
+ instance [D.HasLogUpper (|F| + 1) c] : HasLogBound D u ⌈F⌉₊ (ite u c l) := by grind
+ 
+-instance : HasLogBound D u D.logB D.logB.log := by grind [D.scale]
+-
+-instance : HasLogBound D u D.logX₁ D.logX₁.log := by grind [D.scale]
+-
+-instance : D.HasLogUpper D.s D.logX₁.log := by grind [D.scale]
++instance : HasLogBound D u D.logB D.logB.log := by grind [D.scale, D.geom_scale]
++
++instance : HasLogBound D u D.logX₁ D.logX₁.log := by grind [D.scale, D.geom_scale]
++
++instance : D.HasLogUpper D.s D.logX₁.log := by grind [D.scale, D.geom_scale]
+ 
+ variable [D.HasLogUpper F l]
+ 
+@@ -106,7 +106,7 @@
+   D.logB) + 1) := hasLogUpper_of_abs_le (F := 99 * D.logB + exp _) (by grind [exp_le_exp])
+ 
+ variable (D) [D.HasLogUpper A l] [D.HasLogLower G l'] [D.HasLogLower B l']
+-  (e : l < l' := by clear_aux_decl; clear * - D; (repeat clear ‹_›); grind (splits := 99) [D.scale])
++  (e : l < l' := by clear_aux_decl; clear * - D; (repeat clear ‹_›); grind (splits := 99) [D.scale, D.geom_scale])
+ 
+ lemma hasLogUpper_of_le : B ≤ A → D.HasLogUpper B l := by grind [cast_le]
+ 
+@@ -128,9 +128,9 @@
+ 
+ instance : HasLogBound D u π (ite u 4 0) := by grind [two_le_pi, pi_le_four]
+ 
+-instance : HasLogBound D u D.m (D.logX / 2 + ite u 2 0) := .of_mem_Icc _ _ D.m_mem
+-
+-instance : HasLogBound D u D.r (5 * D.logX + ite u 3 0) := .of_mem_Icc _ _ D.r_mem
++instance : HasLogBound D u D.m (D.logY / 2 + ite u 2 0) := .of_mem_Icc _ _ D.m_mem
++
++instance : HasLogBound D u D.r (5 * D.logY + ite u 3 0) := .of_mem_Icc _ _ D.r_mem
+ 
+ instance : D.HasLogUpper P.c D.logB.log := by grind [scale]
+ 
+@@ -140,25 +140,25 @@
+ 
+ lemma k_le_r : D.k ≤ D.r := by grind [le_m]
+ 
+-instance : HasLogBound D u D.k (5 * D.logX + ite u 3 (-2)) := .of_mem_Icc (D.r / 2) D.r
++instance : HasLogBound D u D.k (5 * D.logY + ite u 3 (-2)) := .of_mem_Icc (D.r / 2) D.r
+   (by grind [le_m, k, cast_sub, (D.le_of_hasLogBound : D.m ≤ (D.r / 2 : ℝ))])
+ 
+-instance : HasLogBound D u D.t (5 * D.logX + ite u 8 0) := t.eq_1 D ▸ .of_mem_Icc
++instance : HasLogBound D u D.t (5 * D.logY + ite u 8 0) := t.eq_1 D ▸ .of_mem_Icc
+ 
+ instance [HasLogBound D u (D.m ^ 22) l] :
+   HasLogBound D u (ofNat(2) ^ D.s) l := by cases D.m_pow; simp_all [pow_mul]
+ 
+-instance : HasLogBound D u (towerDeg D.s) (11 * D.logX + ite u (D.logB.log / 5) 0) := by
++instance : HasLogBound D u (towerDeg D.s) (11 * D.logY + ite u (D.logB.log / 5) 0) := by
+   have := D.hasLogUpper_of_le (pow_log_le_add_one 3 D.s); rw [towerDeg, pow_add]; exact .of_mem_Icc
+ 
+ /-- `x¹¹ ≤ f ≤ e^c x¹¹ (log b)^{1/5}`. -/
+-instance hasLogBound_f : HasLogBound D u D.f (11 * D.logX + ite u (D.logB.log / 5 + P.c) 0) :=
++instance hasLogBound_f : HasLogBound D u D.f (11 * D.logY + ite u (D.logB.log / 5 + P.c) 0) :=
+   f.eq_1 D ▸ P.card_infinitePlace_E _ ▸ .of_mem_Icc
+ 
+ instance {S : Finset D.Φ} [D.HasLogUpper D.f l] : D.HasLogUpper #S l :=
+   D.hasLogUpper_of_le (card_le_univ _)
+ 
+-instance : HasLogBound D u (D.n D.m) (5.5 * D.logX + ite u 12 0) := n.eq_1 .. ▸ .of_mem_Icc
++instance : HasLogBound D u (D.n D.m) (5.5 * D.logY + ite u 12 0) := n.eq_1 .. ▸ .of_mem_Icc
+ 
+ instance (i) : HasLogBound D u (D.g i) (ite u 11 10 * D.logB) := .of_mem_Icc _ _ (g_mem ..)
+ 
+@@ -170,9 +170,9 @@
+   simp [roundUp]; grw [ceil_lt_add_one (HasLogBound.pos D).le, ← le_ceil]
+   simp [mul_add, mul_div_cancel₀, ne]
+ 
+-instance : HasLogBound D u D.h₂ (40 * D.logX + ite u 25 0) := h₂.eq_1 D ▸ .of_mem_Icc
+-
+-instance : HasLogBound D u D.h (40 * D.logX + ite u 27 0) := h.eq_1 D ▸ .of_mem_Icc
++instance : HasLogBound D u D.h₂ (40 * D.logY + ite u 25 0) := h₂.eq_1 D ▸ .of_mem_Icc
++
++instance : HasLogBound D u D.h (40 * D.logY + ite u 27 0) := h.eq_1 D ▸ .of_mem_Icc
+ 
+ instance : HasLogBound D u D.a (D.logB + D.logX + ite u 1 0) := .of_mem_Icc _ _ D.roundUp_mem_Icc
+ 
+--- a/grh-compact/src/New/Seesaw/IndexTypes.lean
++++ b/grh-compact/src/New/Seesaw/IndexTypes.lean
+@@ -17,7 +17,7 @@
+ namespace Data
+ 
+ instance hasLogBound_varpi (v : D.Φ) (u) :
+-  D.HasLogBound u (v (P.ϖ D.s)) (ite u 12 10 * D.logX) := by
++  D.HasLogBound u (v (P.ϖ D.s)) (ite u 12 10 * D.logY) := by
+   obtain ⟨hz, e⟩ := isPrimitiveRoot_zeta.map_of_injective v.embedding.injective,
+     v.pos_iff.2 (P.relDifferentGen_ne_zero _)
+   simp [↓infinitePlace_apply_varpi, ← v.norm_embedding_eq, ← eval_map_apply,
+@@ -27,7 +27,7 @@
+             (mem_primitiveRoots one_le).2 (hz.pow one_le (mul_comm ..))])
+ 
+ /-- The root discriminant is the geometric mean of the `|ϖ|_v`, so lies in `[x¹⁰, x¹²]`. -/
+-instance hasLogBound_rootDisc (u) : D.HasLogBound u D.rootDisc (ite u 12 10 * D.logX) := have :=
++instance hasLogBound_rootDisc (u) : D.HasLogBound u D.rootDisc (ite u 12 10 * D.logY) := have :=
+     (D.hasLogBound_varpi · u |>.1); ⟨by split <;> apply le_of_pow_le_pow_left₀ (ne D.f) <;> simp_all
+     [↓pow_abs, ↓← prod_varpi_eq_rootDiscr_pow, abs_prod,
+     ← Finset.card_univ, ← prod_const, prod_le_prod₀, Real.exp_pos, rootDiscr_pos, le_of_lt]⟩
+@@ -125,7 +125,7 @@
+ −w⁻_{i+2−k}(v) otherwise, where w⁻_j = `Data.w` j − h₂. -/
+ def rowParameter v i := ite (i + 1 < D.k) (D.k / 2 - 1 - i : ℤ) (D.h₂ - D.w (i + 2 - D.k) v)
+ 
+-instance {u} : D.HasLogBound u (P.bigOmega D.s) (ite u 0 (-13 * D.logX)) :=
++instance {u} : D.HasLogBound u (P.bigOmega D.s) (ite u 0 (-13 * D.logY)) :=
+   bigOmega.eq_1 .. ▸ .of_mem_Icc (a := by grind [Data, c, sum_nonneg])
+ 
+ /-- The real number λ = m·(mean over infinite places v of log w(v)) + (m − 1) log(g·rd_E/2π) −
+@@ -161,7 +161,7 @@
+ lemma log_N_mem_Icc : .log D.N ∈ Set.Icc (D.m * D.logB) (30 * D.m * D.logB) := by
+   grind [N, D.logLevelTarget_mem_Icc, (D.le_of_hasLogBound : √D.logB ≤ D.m * D.logB)]
+ 
+-instance {u} : D.HasLogBound u (.log D.N) (D.logX / 2 + D.logB.log + ite u 32 0) :=
++instance {u} : D.HasLogBound u (.log D.N) (D.logY / 2 + D.logB.log + ite u 32 0) :=
+   .of_mem_Icc _ _ D.log_N_mem_Icc
+ 
+ instance : Fact D.N.Prime := ⟨D.N_prime⟩
+--- a/grh-compact/src/New/Trace/GoodIdempotent.lean
++++ b/grh-compact/src/New/Trace/GoodIdempotent.lean
+@@ -26,7 +26,7 @@
+ zero; so m is even and at least 2. -/
+ @[grind! .] lemma m_eq_two_mul_varrho_add_two : D.m = 2 * D.ϱ + 2 := by grind [ϱ]
+ 
+-instance {u} : D.HasLogBound u D.ϱ (D.logX / 2 + ite u 2 (-4)) := .of_mem_Icc (D.m / 4) D.m
++instance {u} : D.HasLogBound u D.ϱ (D.logY / 2 + ite u 2 (-4)) := .of_mem_Icc (D.m / 4) D.m
+     (by simpa [field] using mod_cast by grind [le_m])
+ 
+ open Ideal
+--- a/grh-compact/src/New/Exchange/RowsReached.lean
++++ b/grh-compact/src/New/Exchange/RowsReached.lean
+@@ -145,8 +145,8 @@
+   choose e S using D.exists_isSteep
+   obtain ⟨o, a⟩ := pow_right_mono₀ (D.le_of_hasLogBound : 1 ≤ √D.gProd),
+     (D.abs_gridParam_le (z := ·) · bot_le bot_le)
+-  have := D.hasLogLower_of_le (o (D.nat_le_of_hasLogBound : 3 ≤ ⌈D.x⌉₊))
+-  refine' eq_zero_of_petersson_restrict_eq_zero (D.Y 0) (D.r ^ 4) (√D.gProd ^ ⌈D.x⌉₊)
++  have := D.hasLogLower_of_le (o (D.nat_le_of_hasLogBound : 3 ≤ ⌈D.geomScale⌉₊))
++  refine' eq_zero_of_petersson_restrict_eq_zero (D.Y 0) (D.r ^ 4) (√D.gProd ^ ⌈D.geomScale⌉₊)
+     (D.hasGap_signsY_paramW · |>.mono _) (D.hasGap_gridParam · .. |>.neg.mono _) (a false) _ _ _ _ _
+     _ le_rfl (have := congr(√‖Φ · $D.piGBar_mul_star‖); _) fun w ↦ .imp (fun ω ⟨c, T, A⟩ ↦
+     have b := le_trans (by grw [c]) _; ⟨b, (T.laplace_method (h := D.r ^ 7) _ ((hasGap_gridParam
+--- a/grh-compact/src/New/Columns/MarkedPrimeType.lean
++++ b/grh-compact/src/New/Columns/MarkedPrimeType.lean
+@@ -15,7 +15,7 @@
+ theorem IsMarked.hasType_markOperator {P p} {D : Data P} [h₀ : Fact p.Prime] [PadicPlace p] {Λ}
+     (hΛ : D.IsMarked Λ) s {l} (hl : l ∈ Λ) :
+   HasType ↑p D.integralColumns s (hΛ.markOperator ⟨l, hl⟩) ((128 * D.markExponent l *
+-  (D.logB / (D.m * p)) + 1 / D.x ^ 14 * s + D.x ^ 40) * finrank ℂ D.Column) := by
++  (D.logB / (D.m * p)) + 1 / D.geomScale ^ 14 * s + D.geomScale ^ 40) * finrank ℂ D.Column) := by
+   obtain ⟨hL, -, hd, hx⟩ := hΛ.2 ⟨l, hl⟩; set d := D.o₀ p; let c := D.placeOfInt (-p) ^ d
+   obtain ⟨hs, ⟨τ, _, e⟩, ⟨z, hz⟩, hm, h', _, _, _, _, hN, hu : ¬IsUnit (p : embValRing), hW, r0⟩ :=
+     (hΛ.2 ⟨l, hl⟩).m_dvd_orderOf, hΛ.3 l hl, (Complex.isSquare p).exists_sq, hΛ.p_mem hl,
+--- a/grh-compact/src/New/Columns/SizeEstimates.lean
++++ b/grh-compact/src/New/Columns/SizeEstimates.lean
+@@ -100,4 +100,4 @@
+       grind [c.div_lt_iff_lt_mul, mul_le_mul_left c D.le_m]
+     use (p, 2); grind [mul_div_left]
+   grw [h, ← single_le_sum (by bound) (a := (1, 0)) (by simpa)]
+-  exacts [D.le_of_hasLogBound (by grind [log_nonneg, scale]), by positivity]
++  exacts [D.le_of_hasLogBound (by grind [log_nonneg, scale, geom_scale]), by positivity]
+--- a/grh-compact/src/New/Data/DataExist.lean
++++ b/grh-compact/src/New/Data/DataExist.lean
+@@ -47,7 +47,7 @@
+ /-- Let 0 < ε < 1/100. For all large x there are admissible data with scale x, log x₁ = x^{ε/6}
+ ≥ (10⁶ log x)², log log b = ε log x, and at least 3^c 2^s / log b thick places. -/
+ lemma exists_data P {ε : ℝ} (e0 : 0 < ε / 6) (e1 : ε < 1 / 100) : ∀ᶠ x in atTop, ∃ D : Data P,
+-    D.x = x ∧ log D.x₁ = x ^ (ε / 6) ∧ (1e6 * log x) ^ 2 ≤ log D.x₁ ∧
++    D.x = x ∧ D.logY = log x ∧ log D.x₁ = x ^ (ε / 6) ∧ (1e6 * log x) ^ 2 ≤ log D.x₁ ∧
+     log (log D.b) = ε * log x ∧ towerDeg D.s / log D.b ≤ #D.thick := by
+   have ⟨n, h⟩ := exists_nat_gt (99 * P.N₀ * P.d / (ε / 6) ⊔ 6)
+   have E (k : ℕ) := tendsto_exp_mul_div_rpow_atTop k _ e0
+@@ -89,7 +89,7 @@
+     grw [← (le_div_iff₀ W0).1 k1, lx, ← hL, s8, s8]; ring; rfl)
+     (@two_pow_le_of_pow_eq_one (M + 1) (mod_cast by
+     simp) _ s (orderOf_pos _) (this ▸ Units.ext_iff.1 (pow_orderOf_eq_one _)))) (pos _))
+-  refine ⟨⟨_, W ^ 6, W, s, _, _, s8, T, p ∘ ![i, j], α, ?_, ?_, ?_, ⟨o, rfl, rfl⟩, ⟨e, rfl⟩,
++  refine ⟨⟨x, W ^ 6, W, x, s, _, _, s8, T, p ∘ ![i, j], α, ?_, ?_, ?_, ?_, ⟨o, rfl, rfl⟩, ⟨e, rfl⟩,
+     fun _ k ↦ (by cases t1 · ·; simp [*, P.placeClass_placeOfInt isCoprime_one_left.neg_left,
+     Units.ext_iff, (ZMod.natCast_eq_zero_iff M _).2 k]), t, ?_, ?_, fun _ ↦ (hm _).symm.dvd',
+     (Fin.strictMono_iff_lt_succ.2 fun i ↦ by
+@@ -98,6 +98,8 @@
+     simp [pow_le_iff_le_log, le_pow_iff_log_le, (hp _).pos, exp_pos]; grind, ?_, ?_⟩, ?_⟩ <;>
+     simp [m2.le, r2.le, ← absNorm_span_eq_mul_star, ← hα, nI, nJ, hp, hN]
+   simp [W]; and_intros <;> nlinarith only [e0, e1, w2, lx, h3, hf, h5]
++  · have hh := mul_le_mul_of_nonneg_right e1.le (show 0 ≤ x by linarith)
++    simp [W]; and_intros <;> nlinarith only [hh, lx]
+   iterate 2 simpa [pow_succ']
+   grw [← le_sqrt_of_sq_le w2]; intros
+   apply hg <;> grind
+--- a/grh-compact/src/New/Endgame/TwoScaleStar.lean
++++ b/grh-compact/src/New/Endgame/TwoScaleStar.lean
+@@ -0,0 +1,30 @@
++import New.Endgame.LongForms
++
++open DirichletCharacter Real Finset Filter Data Parameters ZMod Module
++
++lemma star_inequality {P} {D : Data P} : D.m * D.remainder ≤ D.logB ^ 2 * D.budget :=
++  D.exists_family_covolumeSq_le.elim fun n ⟨y, i, big, ⟨δ, index, I⟩, short⟩ ↦ by
++  have d0 : (0 : ℝ) < D.rowDim := mod_cast D.finrank_rows_ne_zero.pos
++  -- `d` is the dimension, `L = f a log⁴ b` the unit of error, `exp h` the bound per form
++  set d := (D.rowDim : ℝ)
++  set L := D.logB * D.budget
++  set h := D.mainHeight - D.m * D.remainder + L with def_h
++  have crude : -h ≤ D.b ^ 2 * D.x ^ 99 := by
++    grw [def_h, ← abs_mainHeight_add_remainder_le, ← neg_le_abs, ← le_abs_self,
++      ← (HasLogBound.pos D : 0 < L)]
++    simp
++  have both : d * (D.mainHeight - 3 * L) ≤ d * (D.mainHeight - D.m * D.remainder + L + 4 *
++    D.x ^ 99 + 10 * log (1 + D.b ^ 2) * D.budget) := calc
++    _ ≤ d * h + (d - n) * -h + 2 * δ := (integral_forms_long i big I short).trans_eq (by ring)
++                    -- the missing dimensions are a share `4 / b²`, and the index is small
++    _ ≤ d * h + 4 / D.b ^ 2 * d * (D.b ^ 2 * D.x ^ 99) + 2 *
++      (5 * d * log (1 + D.b ^ 2) * D.budget) := by
++      grw [crude, index, show d - n ≤ 4 / D.b ^ 2 * d by linarith]
++      exact sub_nonneg.2 (mod_cast Fintype.card_fin n ▸ i.fintype_card_le_finrank : (n : ℝ) ≤
++        D.rowDim)
++    _ = _ := by rw [def_h]; field [exp_ne_zero]
++  -- divide by `d`; `h_main` cancels
++  calc D.m * D.remainder ≤ 4 * L + 4 * D.x ^ 99 + 10 * log (1 + D.b ^ 2) * D.budget := by
++        linarith [le_of_mul_le_mul_left both d0]
++    _ ≤ _ := D.le_of_hasLogBound
++
+--- a/grh-compact/src/New/Data/TwoScaleExist.lean
++++ b/grh-compact/src/New/Data/TwoScaleExist.lean
+@@ -0,0 +1,74 @@
++import New.Data.DataExist
++
++/-! Phase 2: transport diagonal existence without rebuilding the host.
++    All geometric and prime-window witnesses are retained. -/
++
++open Real Filter Finset
++
++noncomputable section
++
++namespace Data
++
++def increaseArithmeticScale {P} (D : Data P) (X : ℝ)
++    (hYX : D.logY ≤ X) (hXY : X ≤ 2 * D.logY)
++    (hXX : D.logX ≤ X) (hwindow : 1e6 * X ≤ D.logX₁) : Data P :=
++  { D with
++    logX := X
++    s_le := by linarith [D.s_le]
++    scale := ⟨D.scale.1, D.scale.2.1.trans hXX, hwindow,
++      D.scale.2.2.2.1, D.scale.2.2.2.2⟩
++    geom_scale := ⟨D.geom_scale.1, hYX, hXY⟩ }
++
++end Data
++
++/-- Existence at fixed geometric exponent q in [1/2,1].
++    The arithmetic exponent epsilon is fixed independently. -/
++lemma exists_data_two_scale (P : Parameters) {ε q : ℝ}
++    (e0 : 0 < ε / 6) (qlo : 1 / 2 ≤ q) (qhi : q ≤ 1)
++    (e1 : ε / q < 1 / 100) :
++    ∀ᶠ x in atTop, ∃ D : Data P,
++      D.x = x ∧ D.logY = q * log x ∧
++      log D.x₁ = x ^ (ε / 6) ∧ (1e6 * log x) ^ 2 ≤ log D.x₁ ∧
++      log (log D.b) = ε * log x ∧ towerDeg D.s / log D.b ≤ #D.thick := by
++  have hq : 0 < q := by linarith
++  have hε : 0 < ε := by linarith
++  have H := exists_data P (ε := ε / q) (by positivity) e1
++  rw [← map_exp_atTop, eventually_map] at H ⊢
++  have Hq := (tendsto_id.const_mul_atTop (r := q) hq).eventually H
++  have E := tendsto_exp_mul_div_rpow_atTop 2 _ e0 (mem_atTop (1e12 : ℝ))
++  filter_upwards [Hq, E, mem_atTop (2 : ℝ)] with X
++    ⟨D, hx, hy, h1, _, hb, ht⟩ hE hX
++  simp only [id_eq] at hx hy h1 hb ht
++  have hx' : D.logX = q * X := by
++    simpa only [Data.x, log_exp] using congrArg log hx
++  have hy' : D.logY = q * X := by simpa only [log_exp] using hy
++  have h1' : D.logX₁ = exp (ε / 6 * X) := by
++    rw [log_exp, ← exp_mul] at h1
++    rw [h1]
++    congr 1
++    field_simp
++  have hb' : log (log D.b) = ε * X := by
++    simp only [Data.b, log_exp] at hb ⊢
++    rw [hb]
++    field_simp
++  have hX0 : 0 ≤ X := by linarith
++  have hYX : q * X ≤ X := by simpa using mul_le_mul_of_nonneg_right qhi hX0
++  have hXY : X ≤ 2 * (q * X) := by
++    nlinarith only [mul_le_mul_of_nonneg_right qlo hX0]
++  have hX2 : (1e6 * X)^2 ≤ D.logX₁ := by
++    rw [h1']
++    have hE' : (1e12 : ℝ) ≤ exp (ε / 6 * X) / X ^ (2 : ℕ) := by
++      simpa [rpow_natCast, mul_comm X] using hE
++    have hh := (le_div_iff₀ (show 0 < X ^ (2 : ℕ) by positivity)).1 hE'
++    nlinarith only [hh]
++  have hw : 1e6 * X ≤ D.logX₁ := by
++    nlinarith only [hX2, hX, mul_nonneg (show 0 ≤ X - 2 by linarith) hX0]
++  let D' := D.increaseArithmeticScale X
++    (by rw [hy']; exact hYX) (by rw [hy']; exact hXY)
++    (by rw [hx']; exact hYX) hw
++  refine ⟨D', rfl, ?_, ?_, ?_, ?_, ?_⟩
++  · simpa [D', Data.increaseArithmeticScale] using hy'
++  · simpa [D', Data.increaseArithmeticScale, ← exp_mul] using (h1'.trans (by rw [mul_comm (ε / 6) X]))
++  · simpa [D', Data.increaseArithmeticScale] using hX2
++  · simpa [D', Data.increaseArithmeticScale] using hb'
++  · simpa [D', Data.increaseArithmeticScale] using ht
+--- a/grh-compact/src/New/Endgame/TwoScaleExit.lean
++++ b/grh-compact/src/New/Endgame/TwoScaleExit.lean
+@@ -0,0 +1,35 @@
++import New.Endgame.TwoScaleStar
++import New.Data.TwoScaleExist
++import New.Endgame.OneSidedCriterion
++
++open DirichletCharacter Real Finset Filter Data Parameters ZMod Module
++
++lemma eventually_primeError_two_scale (P : Parameters) {ε q : ℝ}
++    (e0 : 0 < ε / 6) (qlo : 1 / 2 ≤ q) (qhi : q ≤ 1)
++    (e1 : ε / q < 1 / 100) :
++    ∀ᶠ x in atTop, primeError P.d P.N₀ x ≤ x ^ (8 * ε - q / 2) := by
++  filter_upwards [exists_data_two_scale P e0 qlo qhi e1, tendsto_log_atTop.const_mul_atTop (r := 1e6) (by bound)
++    ((isPolar_primeError PrimeSevenModEight.mod_eight (P.coprime_N₁_d
++    0).coprime_mul_right).exists_window_sub_mul_le (isPolar_primeError PrimeSevenModEight.mod_eight
++    P.d.coprime_one_left))] with x ⟨D, _, hy, _, l, e, H'⟩ W
++  subst x; simp only [log_exp, Set.mem_preimage, ← exp_mul] at *
++  obtain := D.hasLogLower_of_le H', D.scale
++  -- move `log x₁` to a point `u` of the window where `R_{N₀} - (#tops / #thick) R₁ ≤ x ^ (-10⁶)`
++  obtain ⟨u, ⟨a, b⟩, w⟩ := W (towerDeg D.s / #D.thick) ⟨by bound, D.le_of_hasLogBound⟩
++  let D' := {D with logX₁ := u, scale := by grw [b, l] <;> grind}
++  have := D'.hasLogLower_of_le H'
++  calc primeError P.d P.N₀ D.x = D'.m * D'.remainder / D'.m / D'.a / #D.thick + (primeError P.d P.N₀
++      D'.x₁ - towerDeg D.s / #D.thick * primeError P.d 1 D'.x₁) := by simp [remainder_eq, tops,
++      card_placeClass_eq, field, HasLogBound.pos D', ne_of_gt]
++    _ ≤ D'.logB ^ 2 * D'.budget / D'.m / D'.a / #D.thick + exp
++      (-(1e6 * D.logX)) := by grw [star_inequality, w]
++    -- the first term is `f log⁵ b / (m #thick) ≤ φ(N₀) log⁶ b / √x`, and `log b = x ^ ε`
++    _ ≤ _ := D'.le_of_hasLogBound (by
++      have hy' : D'.logY = q * D'.logX := hy
++      have he' : log D'.logB = ε * D'.logX := e
++      have hq : 0 < q := by linarith
++      have hε : ε < 1 / 100 := by
++        have h := (div_lt_iff₀ hq).1 e1
++        linarith
++      grind [D'.geom_scale, D'.scale])
++

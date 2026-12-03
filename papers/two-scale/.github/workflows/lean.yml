@@ -1,0 +1,23 @@
+name: Lean
+
+on:
+  # Optional for a separately published package; release verification is local.
+  workflow_dispatch:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@v1
+        with:
+          build: "false"
+          test: "false"
+          use-mathlib-cache: "false"
+      - name: Download Mathlib cache
+        run: lake exe cache get
+      - name: Build reduced-scale theorem
+        run: lake build
+      - name: Check axioms and terminal dependencies
+        run: bash verification/two_scale/check.sh

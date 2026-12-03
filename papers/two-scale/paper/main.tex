@@ -1,0 +1,839 @@
+\documentclass[11pt,reqno]{amsart}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,amsthm,mathtools}
+\usepackage{microtype}
+\usepackage[margin=1.05in]{geometry}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xurl}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{importedinput}[theorem]{Input}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\newcommand{\R}{\mathbb R}
+\newcommand{\N}{\mathbb N}
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\OK}{\mathcal O_K}
+\newcommand{\norm}[1]{\lVert #1\rVert}
+\DeclareMathOperator{\rk}{rk}
+\DeclareMathOperator{\codim}{codim}
+\DeclareMathOperator{\covol}{covol}
+\DeclareMathOperator{\htmap}{ht}
+\newcommand{\C}{\mathbb C}
+\newcommand{\pos}[1]{\left(#1\right)_+}
+\newcommand{\abs}[1]{\left|#1\right|}
+\DeclareMathOperator{\Rea}{Re}
+\newcommand{\leancode}[1]{\nolinkurl{#1}}
+\title[Arithmetic and geometric scales]{Arithmetic and geometric scales in the Alp\"oge--Claude argument}
+\hypersetup{pdfauthor={}}
+\date{3 December 2026}
+\begin{document}
+\begin{abstract}
+In the Alp\"oge--Claude argument, a chain of about \(\sqrt{x}\) theta lifts controls a smoothed prime sum with cutoff \(x\). How much of the geometry does a sum of this length require? The arithmetic cutoff can stay at \(x\) while the lift count, ranks and host field are chosen at a second scale \(y=x^q\), with \(1/2\le q\le1\). The chain then has length of order \(x^{q/2}\), and the resulting one-sided prime-error bound has exponent \(5\epsilon-q/2\) for \(0<\epsilon<q/100\). Shortening the chain weakens the bound in a controlled way. For a specified hypothetical zero of real part \(\beta>1/2\) in the critical strip, choosing \(q<1\) with \(q/2>1-\beta\) leaves enough saving for the original analytic argument. A separate arithmetic observation expresses the defect in the geometric comparison through a gcd of weighted factorials, up to an explicit rounding error.
+\end{abstract}
+\maketitle
+
+\section{Introduction}\label{sec:introduction}
+
+These notes grew out of conversations with OpenAI GPT 6.2 while working through the argument of Alp\"oge and Claude. In his announcement, Alp\"oge credits Claude with the choice of a chain of \(\sqrt{x}\) theta lifts for a prime sum of length \(x\) \cite[p.~1]{alpoge}. Each lift amplifies the contribution of the primes to a family of automorphic forms. A height estimate bounds their combined effect. The calculations here follow the compact Lean edition released by Luke Sernau and colleagues at Anthropic. Its README credits Claude with writing the Lean text and documentation \cite{compact}.
+
+Which quantities have to follow the length of the prime sum? Keep its cutoff at \(x\), but choose the geometric data at \(y=x^q\). The original construction corresponds to \(q=1\), which we call the diagonal case. For \(1/2\le q\le1\) and fixed reference parameters, the sizes are
+\[
+\begin{array}{c|cc}
+ & \text{reference} & \text{modified}\\ \hline
+\text{arithmetic cutoff} & x & x\\
+\text{integral degree} & xb+O(N_1) & xb+O(N_1)\\
+\text{lift count }m & \asymp x^{1/2} & \asymp x^{q/2}\\
+\text{unitary rank }r & \asymp x^5 & \asymp x^{5q}\\
+\text{infinite places }f & \asymp x^{11}\log x & \asymp x^{11q}\log x\\
+\text{inverse-multiplicity saving} & x^{-1/2} & x^{-q/2}
+\end{array}
+\]
+Here \(b\) is a large auxiliary parameter and \(N_1\) is the modulus defining the auxiliary cyclotomic field. The row spaces, weights and lifting maps are constructed afresh at the indicated parameters. The final row of the table gives the factor \(1/m\) gained when one divides out the amplification by the chain.
+
+Rubinstein \cite[Sec.~10]{rubinstein} explains the square-root length by tracking costs that grow quadratically in the number of lifts. A shorter chain reduces those costs, but it also reduces the rank and the degree of the host field available for the construction. Section~\ref{sec:scale-interfaces} checks the two places where that matters most: the local divisibility estimate and the restriction estimate used to reach enough independent rows. The geometric estimates must apply to the \emph{same} family at the new parameters for the determinant comparison to go through.
+
+The tradeoff has a simple interpretation. A zero at \(\beta=2/3\), for example, would require a prime-error exponent strictly below \(-1/3\). Taking \(q=3/4\) gives a chain of length about \(x^{3/8}\) and an exponent \(5\epsilon-3/8<-1/3\) for sufficiently small positive \(\epsilon\). For zeros successively closer to the critical line, the required \(q\) approaches one. Choosing an auxiliary quadratic twist after fixing the zero is part of the Alp\"oge--Claude argument. The further choice here is the length of the chain used for that zero.
+
+For other accounts of the comparison, see Adriazola \cite[Comparison on the selected family]{adriazola}, Rubinstein \cite[eqs.~(9.15), (12.2)]{rubinstein}, and Liu \cite[Prop.~5.3]{liu}. All three use the sign of the main height, which also enters the calculation below. The notes \cite{three,auxiliary} study related simplifications of the arithmetic comparison and the choice of auxiliary parameters.
+
+Theorem~\ref{thm:main} states the prime-error estimate. Section~\ref{sec:overview} derives its exponent from two volume inequalities. Readers interested in the geometric change can then turn to Section~\ref{sec:exist}, and those interested in why a weaker bound suffices can turn to Section~\ref{sec:rh}. Appendix~\ref{sec:factorial} gives the factorial interpretation and can be read separately, beginning with an elementary unweighted example.
+
+\subsection{The construction and its arithmetic consequence}
+Throughout the main argument, fix \(P=(N_0,d)\), where \(N_0\) is a positive multiple of \(18480\) and \(d\) is a prime congruent to \(N_0/2-1\) modulo \(N_0\). For the ordinary zeta application, \(N_0=18480\). All asymptotic assertions are for \(x\to\infty\), with \(P\) and the indicated exponents fixed.
+
+Let \(\chi_d(n)=\left(\frac{n}{d}\right)\) denote the quadratic character modulo \(d\). Write \(\Lambda\) for the von Mangoldt function and \(v_+=\max(v,0)\) for the positive part. For \(M\) coprime to \(d\), set
+\[
+ \lambda_{d,M}(\nu)=\mathbf{1}_{\nu\equiv1\bmod M}\Lambda(\nu)(1-\chi_d(\nu)).
+\]
+The normalized smoothed prime error is
+\[
+ R_{d,M}(z)=\sum_{\nu\le z}\lambda_{d,M}(\nu)
+ \left(\frac1\nu-\frac1z\right)-\frac{\log z}{\varphi(M)}-c_{d,M},
+\]
+where \(\varphi\) is Euler's totient and the constant \(c_{d,M}\) is specified in Section~\ref{sec:exit}.
+The parameter \(y\) controls the geometry, \(m\) counts the lifts, and \(B=\log b\) for the auxiliary parameter \(b\).
+
+Two geometric estimates enter the theorem. The first supplies many independent rows with small covolume. The second gives a lower volume bound for those rows with the same choice of twists. Section~\ref{sec:scale-interfaces} explains the changes needed at the smaller scale. The exact definitions of the automorphic spaces, lifting maps, integral lattices and admissible twists, and proofs of the geometric estimates, are in the companion Lean development. Appendix~\ref{sec:verification} identifies the declarations and records the scope of the checks. The paper states the estimates used below and proves their arithmetic consequences.
+
+\begin{theorem}[Comparison with reduced geometric parameters]\label{thm:main}
+Assume the geometric Inputs~\ref{in:producer} and \ref{in:relative}, the diagonal existence Input~\ref{in:supply}, and the analytic window Input~\ref{in:analytic}. Fix \(q\in[1/2,1]\) and \(0<\epsilon<q/100\). For every sufficiently large \(x\) one can choose admissible data at
+\[
+ y=x^q,\qquad B=x^\epsilon,\qquad
+ m\in[\sqrt{y},2\sqrt{y}]
+\]
+for which the family and the estimates in Inputs~\ref{in:producer} and \ref{in:relative} exist, and obtain
+\begin{equation}\label{eq:sharp}
+ R_{d,N_0}(x)\le (23+o(1))\varphi(N_0)x^{5\epsilon-q/2}+x^{-10^6}.
+\end{equation}
+In particular, eventually \(R_{d,N_0}(x)\le x^{6\epsilon-q/2}\).
+The unitary-group rank \(r\) and the number \(f\) of infinite places of the host field satisfy
+\(r\asymp x^{5q}\) and \(f\asymp_P x^{11q}\log x\).
+\end{theorem}
+\subsection{Why the comparison gives this bound}\label{sec:overview}
+
+The construction encodes the prime error in an arithmetic defect \(\Delta\). It supplies \(n\) independent forms in a space of dimension \(d_r\), with \(n\) close to \(d_r\). Write \(V\) for the logarithmic squared covolume allowance of the lifted family and \(\delta\) for its finite-place index allowance. The two estimates for this family are
+\[
+ \underbrace{V\le n(H-m\Delta+L)}_{\text{shortness and coverage}},\qquad
+ \underbrace{d_r(H-2L-b)\le V+2\delta}_{\text{relative-volume comparison}}.
+\]
+Here \(H\) is the main height and \(L\) is the error budget per form. The first estimate shows how the \(m\) lifts amplify a positive defect. The second uses integrality and the product formula to bound how small the family can be. Combining them gives
+\[
+ nm\Delta\le nL+d_r(2L+b)+2\delta-(d_r-n)H.
+\]
+We prove \(H\ge0\), so the rank deficit contributes a nonpositive term. With \(n\) close to \(d_r\) and \(\delta\) bounded above by a constant times \(d_rL\), this gives an upper bound for \(m\Delta\) of order \(L\). Tracking the index and completion allowances gives the coefficient \(23\).
+
+To recover the prime error, divide by \(aT\), where \(a\) is the integral degree of the construction and \(T\) counts the infinite places at which the cutoff is \(x\). The remaining places use a second cutoff \(x_1\). The analytic window lets us choose \(x_1\) so that the correction to \(\Delta/(aT)\) is at most \(x^{-10^6}\). The bound \(L=faB^4\), with \(f\) the total number of infinite places, and the supply estimate \(f/T\le\varphi(N_0)B\) then give
+\[
+ \frac{L}{maT}\le\frac{\varphi(N_0)B^5}{m}.
+\]
+In the original argument \(y=x\) and \(m\asymp\sqrt{x}\) \cite[p.~1]{alpoge}. If a hypothetical zero has real part \(\beta>1/2\), the analytic argument needs an upper bound with exponent below \(\beta-1\). Choosing \(q<1\) with \(q/2>1-\beta\) and taking \(\epsilon\) small achieves this, using the geometric estimates at the resulting smaller scale.
+
+\section{The determinant comparison}\label{sec:producers}
+
+Fix an admissible datum. Section~\ref{sec:record} gives the parameter conditions used in this paper; the full formal definitions of the associated automorphic objects are in the companion development, described in Appendix~\ref{sec:verification}. The infinite places \(\Phi\) of the host field are indexed by units modulo an auxiliary modulus \(N_1\) divisible by \(N_0\). The tops \(\mathcal U\) are the places over \(1\bmod N_0\), and the thick set \(\mathcal T\) lies over \(-1\bmod N_0\). Write \(U=\#\mathcal U\), \(T=\#\mathcal T\), and \(f=\#\Phi\). At integral degree \(a\), the nominal weight \(w_{\rm nom}\) is \(a/x\) on \(\mathcal T\) and \(a/x_1\) elsewhere.
+
+Let \(\mathcal W\) be the reference space of good forms on the indefinite unitary group of rank \(r\) (the row space), with \(d_r=\dim_{\mathbb C}\mathcal W>0\). Write \(H\) for the main height and \(\Delta\) for the arithmetic defect. Let
+\[
+ \mathcal B=faB^3,\qquad L=B\mathcal B=faB^4 .
+\]
+For an integer \(j\), let \([j]\in\Phi\) denote its residue class if \((j,N_1)=1\), and the identity otherwise. For \(v\ge0\), define
+\[
+ \operatorname{Ask}(v,\sigma)=
+ \sum_{\nu\le a}\lambda_{d,1}(\nu)
+ (v/\nu-w_{\rm nom}([-\nu]\sigma))_+.
+\]
+The arithmetic and geometric reference quantities are
+\begin{align*}
+ \operatorname{mainAsk}&=a\left(\log a-1-\ell_d
+ -\frac1f\sum_\sigma\log w_{\rm nom}(\sigma)\right),\\
+ \Delta&=\sum_{\tau\in\mathcal U}(\operatorname{Ask}(a,\tau)
+ -\operatorname{mainAsk}),\\
+ H&=mk\sum_\sigma\bigl(\operatorname{jetSize}(w_0(\sigma))
+                 -\operatorname{Ask}(w_{\rm nom}(\sigma),\sigma)\bigr),\\
+ \operatorname{jetSize}(j)&=\log(j!)+j\log(g/\Omega),
+\\
+ g&=g_0g_1,\qquad \Omega=P.\operatorname{bigOmega}(s).
+\end{align*}
+Here \(\ell_d=\gamma-\Rea(L'(1,\chi_d)/L(1,\chi_d))\), where \(\gamma\) is Euler's constant. The positive constant \(\Omega\) is the period factor of the construction. Its definition uses the Chowla--Selberg period constant \cite{chowlaselberg}. The scalar argument uses only \(0<\Omega\le1\). The weight \(w_0\) is the integer stage-zero weight. Sums over \(\sigma\) are over \(\Phi\).
+
+Adriazola \cite[Comparison on the selected family]{adriazola} gives the factorial bound and the resulting sign argument. We spell it out for the stage-zero and nominal weights used here.
+
+\begin{lemma}[The main height is nonnegative]\label{lem:heightpos}
+For the admissible data, \(H\ge0\).
+\end{lemma}
+\begin{proof}
+The original lower bound \(g_i\ge b^{10}\) and the upper bound \(0<\Omega\le1\) give \(\log(g/\Omega)\ge20B\). Also \(w_0(\sigma)\ge w_{\rm nom}(\sigma)>0\).
+For \(v=w_{\rm nom}(\sigma)\le a/x\), the minimum nominal weight \(a/x_1\) shows that the ramp vanishes for \(\nu\ge x_1\) (indeed for \(\nu\ge x_1/x\)).
+Since \(0\le\lambda_{d,1}(\nu)\le2\Lambda(\nu)\),
+\[
+ \operatorname{Ask}(v,\sigma)\le
+ 2v\sum_{\nu\le x_1}\frac{\Lambda(\nu)}{\nu}
+ \le4v\log x_1\le 4\cdot10^{-6}vB.
+\]
+For the middle inequality, put \(N=\lfloor x_1\rfloor\ge1\). The elementary identity
+\(\log(N!)=\sum_{\nu\le N}\Lambda(\nu)\lfloor N/\nu\rfloor\)
+and \(\lfloor N/\nu\rfloor\ge N/(2\nu)\) give
+\(\sum_{\nu\le N}\Lambda(\nu)/\nu\le2\log N\le2\log x_1\).
+On the other hand \(\operatorname{jetSize}(w_0)\ge20Bw_0\).
+Each summand defining \(H\) is nonnegative. No crude estimate for the arithmetic remainder is needed.
+\end{proof}
+
+Let \(\Theta_\vartheta\) denote the reference lift of rows for an admissible \(m\)-fold twist \(\vartheta\), and write \(\Theta_1\) for its untwisted version. Such a twist is a weight-zero character of the norm-one torus with its first \(m\) powers satisfying the tame level conditions of the construction. For a family \(\mathbf y=(y_1,\ldots,y_n)\) in \(\mathcal W\), the squared covolume at an automorphism \(\sigma\in\operatorname{Aut}(\mathbb C)\) is the Gram determinant of its lifted family in the corresponding Hermitian norm of the reference. The index bound below is the following condition.
+
+There exist real numbers \(e_j\), indexed by nonnegative integers, such that \(\sum_{j\in F}e_j\le\delta\) for every finite set \(F\subset\mathbb N\). Equivalently one may use allowances indexed only by primes and extend them by zero at nonprimes. For each \(p\), embedding \(\iota:\mathbb C\to\mathbb C_p\), and admissible twist \(\vartheta\) of level prime to \(p\), there is a matrix \(u=(u_{ij})\) with entries in \(\{z\in\mathbb C:|\iota(z)|_p\le1\}\) satisfying
+\[
+ |\iota(\det u)|_p\ge \exp(-e_p),\qquad
+ \Theta_\vartheta\left(\sum_{j=1}^n u_{ij}y_j\right)
+ \ \text{integral at }\iota\quad(1\le i\le n).
+\]
+Here \(\mathbb C_p\) is the completion of \(\overline{\mathbb Q}_p\), the \(p\)-adic norm is normalized by \(|p|_p=p^{-1}\), and integrality is in the reference lattice of lifted forms. The matrix may depend on \(\iota,\vartheta\); the condition does not assert the existence of a single global lattice index.
+
+\subsection{The same-family bounds}
+
+Shortness starts with integral forms on a definite unitary group. The projected Poincar\'e maps take these forms to the row space on an indefinite unitary group. The chain of \(m\) theta lifts relates the maps to the integral constructions, and local divisibility lets one rescale the rows by a common rational factor. This supplies the term \(-m\Delta\) in the logarithmic squared norm bound. Coverage is the separate assertion that the images contain nearly enough independent rows to span the row space, with the stated index allowance. The squared covolume estimate follows by selecting an independent family and bounding its Gram determinant by the product of its squared norms.
+
+\begin{importedinput}[Shortness and coverage at the two scales]\label{in:producer}
+For every admissible two-scale datum, there exist real \(\delta\) and linearly independent rows \(\mathbf y=(y_1,\ldots,y_n)\) with
+\[
+ (1-4/b^2)d_r\le n\le d_r,\qquad
+ \delta\le5d_r\log(1+b^2)\mathcal B,
+\]
+satisfying the index condition with exponent \(\delta\), and such that the squared covolume of \(\Theta_1\mathbf y\) is at most \(\exp(V)\) at every \(\sigma\in\operatorname{Aut}(\mathbb C)\), where \(V=n(H-m\Delta+L)\).
+\end{importedinput}
+
+The specific shortness and coverage estimates come from the upstream compact development \cite{compact} and are used here at the modified parameters. Li \cite{litheta} gives background on theta lifting for unitary groups. Appendix~\ref{sec:lean-geometry} locates the Lean declarations.
+
+\begin{proposition}[Lower covolume comparison]\label{prop:lower}
+Assume the relative-volume estimates of Input~\ref{in:relative}.
+For any real numbers \(V,\delta\), every linearly independent family of \(n\ge(1-4/b^2)d_r\) rows satisfying the index condition with exponent \(\delta\) and the squared covolume bound \(\exp(V)\) at every \(\sigma\in\operatorname{Aut}(\mathbb C)\) satisfies
+\begin{equation}\label{eq:long-sharp}
+ d_r(H-2L-b)\le V+2\delta.
+\end{equation}
+\end{proposition}
+
+Section~\ref{sec:heights} proves Proposition~\ref{prop:lower} from the two placewise height estimates. We first apply the proposition to the family supplied by Input~\ref{in:producer}.
+
+\begin{proposition}[Exact collective comparison]\label{prop:star}
+Under Inputs~\ref{in:producer} and \ref{in:relative}, for \(b>2\),
+\begin{equation}\label{eq:unrounded-sharp}
+ m\Delta\le L+
+ \frac{2L+b+10\log(1+b^2)\mathcal B}{1-4/b^2}.
+\end{equation}
+In particular, the coarser exact inequality
+\begin{equation}\label{eq:unrounded}
+ m\Delta\le L+
+ \frac{3L+10\log(1+b^2)\mathcal B}{1-4/b^2}
+\end{equation}
+also holds. For the supplied family as \(x\to\infty\), the sharper estimate gives
+\[
+ m\Delta\le (23+o(1))L.
+\]
+\end{proposition}
+\begin{proof}
+Apply Proposition~\ref{prop:lower} to the family supplied by Input~\ref{in:producer}. This gives
+\[
+ d_r(H-2L-b)\le n(H-m\Delta+L)+2\delta.
+\]
+Rearranging gives
+\[
+ nm\Delta\le nL+d_r(2L+b)+2\delta-(d_r-n)H.
+\]
+Since \(d_r-n\ge0\) and \(H\ge0\) by Lemma~\ref{lem:heightpos}, discard the final term with its sign. Now \(n\ge(1-4/b^2)d_r>0\); divide by \(n\) and insert the index allowance. More explicitly,
+\[
+ \frac{d_r(2L+b)+2\delta}{n}
+ \le\frac{2L+b+10\log(1+b^2)\mathcal B}{1-4/b^2},
+\]
+where the numerator of the latter fraction is positive. This proves \eqref{eq:unrounded-sharp}; replacing \(b\) by \(L\) gives \eqref{eq:unrounded}.
+
+Normalize the sharper bound by \(L=B\mathcal B>0\):
+\[
+ \frac{m\Delta}{L}
+ \le 1+\frac{2+b/L+10\log(1+b^2)/B}{1-4/b^2}.
+\]
+Since \(B=x^\epsilon\to\infty\), \(b=e^B\) and \(a\ge xb\), we have
+\[
+ \frac{b}{L}\le\frac1{fxB^4}\to0,\qquad
+ \frac{\log(1+b^2)}{B}\to2,\qquad
+ \frac4{b^2}\to0.
+\]
+Thus the right side tends to \(1+2+20=23\). Replacing \(b\) by \(L\) first would give \(24\). The pinned upstream scalar comparison uses an absolute estimate for \(H-m\Delta\). The sign argument, already used in the parallel accounts cited above, avoids that estimate. The coefficient \(23\) is bookkeeping at the exact compact-source allowances, not an optimized constant over all possible constructions.
+\end{proof}
+
+\subsection{The placewise height and the lower comparison}\label{sec:heights}
+
+To prove Proposition~\ref{prop:lower}, we use height bounds on a family of volume ratios that may vary with the finite-place identification. For a rational prime \(p\), let \(\overline{\mathbb Q}_p\) be an algebraic closure of \(\mathbb Q_p\), with its extended \(p\)-adic absolute value. Consider families of complex numbers \(z=(z_\iota)\) indexed by pairs \(\iota=(p,\iota_p)\), where \(\iota_p:\mathbb C\xrightarrow{\sim}\overline{\mathbb Q}_p\) is a field isomorphism. Unlike the arbitrary embeddings into \(\mathbb C_p\) used in the index condition, these are isomorphisms onto the uncompleted algebraic closure. Composition with its inclusion into the completion \(\mathbb C_p\) gives an embedding of the former kind.
+
+In the notation of the upstream compact development, say that \(\operatorname{HeightLe}(c,z)\) holds if there are a common \(h\in\mathbb C^\times\), a real \(A\), and real \(e_p\) such that
+\begin{align*}
+ |\sigma(h)|&\le \exp A &&(\sigma\in\operatorname{Aut}(\mathbb C)),\\
+ |\iota_p(hz_\iota)|_p&\le \exp e_p &&(\iota=(p,\iota_p)),\\
+ A+\sum_{p<M} e_p&\le c &&(M\text{ sufficiently large}).
+\end{align*}
+The sum runs over rational primes. This is a bound with a witness, not an assertion that \(z\) is algebraic or that the allowances \(e_p\) are nonnegative. In particular \(h\) is independent of \(\iota\), even when \(z_\iota\) is not. This common multiplier is essential.
+
+\begin{lemma}[Product formula for placewise height bounds]\label{lem:height}
+If \(\operatorname{HeightLe}(c,z)\) and \(\operatorname{HeightLe}(c',z')\), then \(\operatorname{HeightLe}(c+c',zz')\). If \(\operatorname{HeightLe}(c,1)\), where \(1\) is the constant family, then \(c\ge0\).
+\end{lemma}
+\begin{proof}
+For the first assertion, multiply the two nonzero witnesses and add their real allowances; absolute values are multiplicative.
+
+For the second, let \(h\) be a witness for the constant family. The bound at \(p=2\) holds for every isomorphism \(\mathbb C\cong\overline{\mathbb Q}_2\). If \(h\) were transcendental over \(\mathbb Q\), it could be sent to any element transcendental over \(\mathbb Q\) in \(\overline{\mathbb Q}_2\): extend the singleton algebraically independent sets to transcendence bases of the same cardinality and then extend the resulting field isomorphism to algebraic closures. Both algebraically closed fields have cardinality continuum and transcendence degree continuum over \(\mathbb Q\). For arbitrarily large \(2\)-adic absolute values there are open balls in \(\mathbb Q_2\) of that constant absolute value. Each such ball is uncountable, and hence contains elements transcendental over \(\mathbb Q\). This contradicts the uniform bound. Thus \(h\) is algebraic.
+
+Let \(F=\mathbb Q(h)\), \(l=[F:\mathbb Q]\) and \(q_h=N_{F/\mathbb Q}(h)\in\mathbb Q^\times\). Every embedding of \(F\) into \(\mathbb C\) or \(\overline{\mathbb Q}_p\) extends to a corresponding isomorphism of the ambient algebraically closed fields. The norm, a product over the \(l\) embeddings, therefore satisfies
+\[
+ \frac1l\log|q_h|\le A,\qquad
+ \frac1l\log|q_h|_p\le e_p.
+\]
+Take \(M\) large enough that every prime dividing the numerator or denominator of \(q_h\) is less than \(M\) and the height allowance holds. The rational product formula yields
+\[
+ 0=\frac1l\left(\log|q_h|+\sum_{p<M}\log|q_h|_p\right)
+   \le A+\sum_{p<M}e_p\le c.
+\]
+\end{proof}
+
+The upstream compact development \cite{compact} gives injectivity of \(\Theta_\vartheta\) on the row space and the volume factorization below. For background on injectivity of theta lifts, see Rallis \cite{rallis}. In this construction,
+\[
+ \mathfrak z(\vartheta)=\det(\Theta_\vartheta^*\Theta_\vartheta)>0,
+ \qquad
+ \mathfrak z(\vartheta)=|c(\vartheta)|^{d_r}
+             \prod_{j=1}^{m}\lambda_j(\vartheta^j),
+\]
+where \(\lambda_j(\vartheta^j)\) is the squared determinant volume of the \(j\)-th good lift and \(c(\vartheta)\ne0\) is the scalar in the volume factorization.
+
+\begin{importedinput}[Relative-volume estimates at the two scales]\label{in:relative}
+For each family satisfying the rank, index and covolume hypotheses of Proposition~\ref{prop:lower}, there is a family of twists \(\theta_\iota\) whose required powers satisfy the local congruence estimates. For \(Z_\iota=\mathfrak z(\theta_\iota)/\mathfrak z(1)\), one has
+\begin{equation}\label{eq:relative-heights}
+ \begin{aligned}
+ &\operatorname{HeightLe}(V+2\delta+d_rb,Z),\\
+ &\operatorname{HeightLe}(2d_r(2L-H),Z^{-2}).
+ \end{aligned}
+\end{equation}
+\end{importedinput}
+
+The first estimate completes the chosen independent rows to a basis and applies the integral Gram determinant comparison. The second uses the volume factorization and bounds for its individual factors. Both estimates use the same family of twists.
+
+\begin{proof}[Proof of Proposition~\ref{prop:lower}]
+By Lemma~\ref{lem:height}, multiplying two copies of the first certificate by the second gives a height bound for \(Z^2Z^{-2}=1\). Thus
+\[
+ 0\le 2(V+2\delta+d_rb)+2d_r(2L-H).
+\]
+Dividing by two and rearranging gives \eqref{eq:long-sharp}. The cancellation works pointwise even though the twist varies with \(\iota\).
+\end{proof}
+
+\begin{remark}[Normalization and local witnesses]
+The shortness theorem realizes the gains at each prime through the projected Poincar\'e maps. The rational scaling is
+\[
+ \begin{gathered}
+ q_{\rm loc}=\prod_p p^{-\beta_p},\qquad G=\sum_p\beta_p\log p,\\
+ \beta_p=\lceil\operatorname{gain}(p)-\operatorname{allowedLoss}(p)\rceil.
+ \end{gathered}
+\]
+The support is finite, with zero gain outside the nonsplit primes; the level prime is included. In particular, \(G=-\log q_{\rm loc}\).
+
+For the selected rows \(y_i=q_{\rm loc}z_i\), the unscaled rows \(z_i\) have log squared covolume allowance \(V+2nG\). At \(p\), the matrix \(p^{-\beta_p}u\) on the unscaled rows has integral lifted images, since \(p^{-\beta_p}/q_{\rm loc}\) is a \(p\)-adic unit, and its determinant allowance is \(e_p-n\beta_p\log p\). Summing over primes up to any cutoff containing the support of \(\beta_p\) gives a bound of \(\delta-nG\). Thus
+\[
+ (V+2nG)+2(\delta-nG)=V+2\delta.
+\]
+The signed allowances need not be lattice colengths, and the unscaled certificate need not meet the original index condition. We retain the scaled certificate in the proof.
+
+The lower estimate uses only the twist selected at each embedding to satisfy the local congruence conditions. The selection ensures the simultaneous bounds on all powers required by the relative volume identity. The stronger all-admissible-twists index condition is retained because it is supplied by the existing shortness theorem. These observations concern the interface of the comparison and do not replace either geometric estimate.
+\end{remark}
+
+\section{Choosing the arithmetic and geometric scales}\label{sec:exist}
+
+We first give the conditions on the data and then show how to obtain them at \(y=x^q\) from the diagonal existence theorem. The transfer keeps the field, lift count, and auxiliary primes supplied at \(y\), and changes the arithmetic degree and weights to those for \(x\).
+
+\subsection{Admissibility conditions}\label{sec:record}
+
+Write \(X=\log x,\ Y=\log y,\ X_1=\log x_1\). Let \(c_P\) be the fixed constant in the admissibility conditions. The original numerical conditions are
+\begin{equation}\label{eq:arith}
+ \begin{gathered}
+ 10^{12}c_P\le\log B,\qquad
+ 100\log B\le X,\qquad 10^6 X\le X_1,\\
+ 10^6 X_1\le B,\qquad 6\log X_1\le\log B.
+ \end{gathered}
+\end{equation}
+We impose in addition
+\begin{equation}\label{eq:geom}
+ 100\log B\le Y,\qquad Y\le X\le2Y .
+\end{equation}
+Replace the original size conditions on the dyadic lift count and the power-of-three rank by
+\[
+ \begin{gathered}
+ e^{Y/2}\le m\le2e^{Y/2},\qquad
+ e^{5Y}\le r\le3e^{5Y},\\
+ m=2^{e+1},\quad s=22(e+1),\quad r=3^{j+1}.
+ \end{gathered}
+\]
+Here \(e,j\) are nonnegative integers and we retain the condition \(s\le32X\).
+Let \(k=r+1-m,\ t=5r,\ h_2=r^8,\ h=2h_2\), and \(n_i=k+i(t+1)\).
+The host field is \(E=K(\zeta_{N_1})\), where \(K=\mathbb Q(\sqrt{-d})\), \(\zeta_{N_1}\) is a primitive \(N_1\)-th root of unity, and
+\(N_1=N_0 3^{\lfloor\log_3 s\rfloor+5}2^s\).
+Its set of infinite places, denoted by \(\Phi\), is identified with \((\mathbb Z/N_1\mathbb Z)^\times\) using the embeddings of \(E\) extending the chosen embedding of \(K\). Let \(\mathcal U\subset\Phi\) be the kernel of reduction modulo \(N_0\) (the tops), and let \(\mathcal T\subset\Phi\) be the reference's thick set. The latter lies in the fiber of \(-1\) modulo \(N_0 3^{\lfloor\log_3 s\rfloor+5}\). If \(\pi_2\) denotes reduction modulo \(2^s\), the three-term condition is
+\[
+ \pi_2(\tau/\sigma)^j=\pi_2(\rho/\sigma)^i
+ \ \Longrightarrow\ \pi_2(\tau/\sigma)=1
+\]
+for \(\sigma,\tau,\rho\in\mathcal T\) and integers \(0<i<j\le324s\). Put
+\[
+ T=\#\mathcal T,\qquad U=\#\mathcal U,\qquad f=\#\Phi=\varphi(N_0)U.
+\]
+Set \(M_\omega=(N_0d)^{s+6}\), the auxiliary modulus of the reference. The remaining conditions come from the upstream compact development. The distinct primes \(g_i\) satisfy
+\[
+ b^{10}\le g_i\le b^{11},\qquad
+ g_i\equiv1\bmod N_1d,\qquad g_i\equiv1\bmod M_\omega^2
+ \quad(i=0,1),
+\]
+and \(\pi_g\in\mathcal O_K\) satisfies \(\pi_g\overline{\pi_g}=g_0g_1\).
+For each real \(u\in[100B,2^s]\), there is a prime \(p\equiv1\bmod M_\omega^2\) with \(u\le\log p\le u+\sqrt B\).
+The parameters retained when the arithmetic cutoff is changed are \(B,X_1,Y,s,m,r,\mathcal T,g_0,g_1,\pi_g\), together with their certificates. The arithmetic degree and weights are instead defined by
+\[
+ \begin{gathered}
+ a=N_1\left\lceil\frac{xb}{N_1}\right\rceil,\qquad
+ b_1=N_1\left\lceil\frac{a}{xN_1}\right\rceil,\\
+ b_2=N_1\left\lceil\frac{a}{x_1N_1}\right\rceil,\\
+ w_{\rm nom}(\sigma)=
+ \begin{cases}a/x&\sigma\in\mathcal T,\\a/x_1&\text{otherwise}.\end{cases}
+ \end{gathered}
+\]
+The weight at stage \(i\) is \(w_i(\sigma)=b_1+ih+h_2\) for \(\sigma\in\mathcal T\), and \(b_2+ih+h_2\) otherwise. Thus a change of \(X\) changes \(a\), the weights and the associated spaces and maps; the row family is constructed only after the parameters have been fixed.
+
+The geometric sizes are \(r,k,t\asymp y^5,\ n_m\asymp y^{11/2},\
+h_2\asymp y^{40}\), and \(2^s=m^{22}\).
+Since \(3^{\lfloor\log_3 s\rfloor+5}\asymp s\), we have
+\(f\asymp_P m^{22}\log m\).
+The arithmetic estimates on \(a,b_1,b_2\) continue to use \(X\) and \(X_1\), whereas geometric estimates use \(Y\) where required. The precise modification of the reference estimates is part of the geometric input below; the two-scale conditions alone are not a proof of that input.
+
+\subsection{Transfer from diagonal data}
+
+
+\begin{importedinput}[Diagonal existence theorem]\label{in:supply}
+For fixed \(P\) and \(0<\eta<1/100\), for every sufficiently large \(z\) there exist original admissible data with \(x=y=z\),
+\[
+ B=z^\eta,\qquad X_1=z^{\eta/6},\qquad
+ (10^6\log z)^2\le X_1,\qquad U/B\le T .
+\]
+\end{importedinput}
+The proof of the diagonal existence theorem in the upstream compact development \cite{compact} adapts Behrend's sphere construction \cite{behrend} to avoid a family of three-term equations in a cyclic component. For the corresponding integer construction, see Shapira \cite[Theorem~1]{shapira}. The same proof supplies prime windows using a weak form of the Siegel--Walfisz theorem \cite{walfisz} and chooses the auxiliary pair by a class-group pigeonhole. Embedding the diagonal witness into the enlarged record sets \(Y=X\); the extra conditions \eqref{eq:geom} are then immediate from the original conditions.
+
+\begin{lemma}[Record transport]\label{lem:transport}
+Let \(D_0\) be a two-scale datum with arithmetic logarithm \(X_0\). If \(X'\ge X_0,\ Y\le X'\le2Y\), and \(10^6X'\le X_1\), increasing its arithmetic logarithm to \(X'\) gives a two-scale datum with unchanged \(B,X_1,Y,s,m,r,\mathcal T,g,\pi_g\).
+\end{lemma}
+\begin{proof}
+The inequality \(s\le32X'\) follows from \(s\le32X_0\); the second inequality in \eqref{eq:arith} likewise follows by monotonicity, and the third is assumed. All remaining inequalities in \eqref{eq:arith} are unchanged. The first inequality of \eqref{eq:geom} is unchanged and the others are assumed. The \(m,r\) conditions depend only on \(Y\). The field and thick-set conditions depend on \(P,s,\mathcal T\); the conditions on auxiliary primes and generator depend on the same fixed parameters and \(B\). The prime-window interval \([100B,2^s]\), congruence modulus and permitted length \(\sqrt B\) are unchanged. These exhaust the stored certificates in the admissible-data record. All derived objects are now evaluated at the new datum.
+\end{proof}
+
+\begin{lemma}[Two-scale supply]\label{lem:supply}
+With \(q,\epsilon\) as in Theorem~\ref{thm:main}, for every sufficiently large \(x\) there are data with \(Y=q\log x\), \(B=x^\epsilon\), \(X_1=x^{\epsilon/6}\), \((10^6\log x)^2\le X_1\), and \(U/B\le T\).
+\end{lemma}
+\begin{proof}
+Apply Input~\ref{in:supply} at \(z=x^q\) with \(\eta=\epsilon/q\in(0,1/100)\). The resulting values satisfy
+\(B=z^{\epsilon/q}=x^\epsilon\) and \(X_1=z^{\epsilon/(6q)}=x^{\epsilon/6}\).
+The diagonal datum has \(X_0=Y=q\log x\).
+For \(x\ge1\), the constraints \(Y\le X=\log x\le2Y\) follow from \(q\in[1/2,1]\).
+Since any positive fixed power of \(x\) eventually exceeds any fixed multiple of \((\log x)^2\), we have \(X_1\ge(10^6X)^2\ge10^6X\) eventually.
+Apply Lemma~\ref{lem:transport} with \(X'=X\).
+All the assertions about \(B,X_1,U,T\) are preserved.
+\end{proof}
+
+There is also a useful converse at the level of the stored data. Every admissible two-scale record has an admissible diagonal record at \(y\), obtained by replacing \(X\) by \(Y\) and leaving the other stored data unchanged. Indeed, the dyadic constraint gives
+\[
+ s=22\log_2m\le 22+\frac{11}{\log 2}Y\le32Y.
+\]
+The last inequality holds for the admissible \(Y\), which is much larger than one. The condition \(100\log B\le Y\) is explicit, and \(10^6Y\le X_1\) follows from \(Y\le X\). The other conditions are unchanged. In particular, estimates involving only the field, its conductor and different, the ranks and the chosen auxiliary primes may be read at this diagonal record. This does not transport results involving the degree, the weights or the derived level prime \(N\); these have to be evaluated at the actual arithmetic scale.
+
+\subsection{Local divisibility and restriction at the smaller scale}\label{sec:scale-interfaces}
+
+The transfer lemma supplies parameters. To obtain the two volume estimates for the resulting forms, two applications of the geometric theorems need different numerical bounds:
+\[
+\begin{array}{c|cc}
+ & x=y & y=x^q\\ \hline
+\text{Hecke tolerances }(\kappa,J)&(x^{-14},x^{40})&(y^{-14},y^{40})\\
+\text{restriction size }Q&(\sqrt g)^{\lceil x\rceil}&(\sqrt g)^{\lceil y\rceil}
+\end{array}
+\]
+The arithmetic degree \(a\) is still calculated at \(x\). We check the bounds along the family supplied by Lemma~\ref{lem:supply}, with fixed \(q,\epsilon\) and \(x\to\infty\). The companion Lean development verifies the corresponding finite inequalities for the admissible data of Section~\ref{sec:record}.
+
+Throughout, \(B=y^{\epsilon/q}\), \(B\ll y^{1/100}\), \(X_1\le B^{1/6}\), \(a\asymp xb\), \(N_1\asymp_P y^{11}\log y\), and \(b_1\asymp b\). All fixed powers of \(x\) and \(y\) are negligible relative to \(b=e^B\). The magnitudes of \(k,r,t,n_m,h_2,f\) now depend on \(y\); the degrees \(a\), the nominal weights and the prime cutoff \(x_1\) are still computed using the arithmetic scales. Upper polynomial errors expressed in \(x\) can remain as such, since \(y\le x\). Lower bounds for the geometric magnitudes, by contrast, must be expressed in \(y\). This is the role of the altered logarithmic size calculus in the companion source. The record also gives the stronger numerical hierarchy
+\[
+ \log B\ge10^{12}c_P,\qquad
+ 100\log B\le Y\le X\le10^{-6}B^{1/6},
+ \qquad X_1\le B^{1/6}.
+\]
+Thus the margins below do not depend on taking an uncontrolled limit in \(q\) or on treating \(X_1\) as a fixed multiple of \(X\). For example \(N_1,f\le y^{11.01}\) already follows from \(N_1\le243N_0s m^{22}\), \(s\le32Y\), \(m\le2\sqrt y\) and \(N_0\le c_P\).
+
+\medskip
+\noindent\textit{Local divisibility.}
+At a served nonsplit prime \(p<x_1\), the reference proof repairs a loss of divisibility using a product of scaled Hecke operators at marked places. The abstract elementary-divisor estimate is not changed. In its application, let \(C=2\ell\) be the length of the Frobenius cycle at a mark, \(P_p=p^{d_p}\) with \(d_p\) the order of \(-p\) modulo \(N_0\), and \(h_p=\lceil\log_p m\rceil\). In particular \(m\mid C\), \(C\le f\), \(d_p\) is bounded in terms of \(N_0\), and the scaling exponent of the operator is \(A_\ell=aC/2\). These facts follow from the marked-place cycle and its alternating conjugate embeddings, not from the equality \(x=y\).
+
+The hypotheses of the reference counting estimate allow an elementary-divisor bound at precision \(s_p\) of the form
+\[
+ \left(Z+\kappa s_p+J\right)\dim\mathcal C ,
+\]
+where \(\mathcal C\) is the column space. The modified application takes
+\[
+ J=y^{40},\qquad \kappa=y^{-14},\qquad
+ Z=\frac{128 A_\ell B}{mp}.
+\]
+Here \(h_p\ge1\) and \(2\ell=C\), and \(\kappa\le1\le J\), as required by the counting lemma. Its remaining size conditions can be seen directly. The cycle-size and degree condition \(Ca k(\ell+2)+a+k<P_p^\ell\) holds eventually: the logarithm of the left side is \(O(B+\log x)\), whereas \(\ell\ge m/2\) and \(m/B\to\infty\). The polynomial conditions
+\[
+\begin{split}
+ 6\bigl(2k(k+1)d_p C^2+2\bigr)+2&\le J,\\
+ 2(C+2)k/J&\le\kappa
+\end{split}
+\]
+follow from \(k=O(y^5)\), \(C=O_P(y^{11}\log y)\). The first left side is \(O_P(y^{32}\log^2y)\); the second is \(O_P(y^{-24}\log y)\). Also \(2h_p\le k\). In the remaining mixed degree condition,
+\[
+ (J+C(k+1))kP_p^{3h_p}+k+2\le a/J,
+\]
+the logarithm of the left side is \(O_P(\log y+X_1)=o(B)\), since \(p^{h_p}\le pm\). The logarithm of the right side is \(B+O(\log x)\). Finally, \(P_p^{h_p}\ge m,p\) and \(k\ge m\) imply
+\[
+ Ca\left(P_p^{-2h_p}+\frac{h_p^2}{kP_p}\right)
+ \le \frac{2 A_\ell(1+h_p^2)}{mp}
+ \le Z
+\]
+for all sufficiently large \(x\), uniformly in the served prime \(p\). Indeed \(h_p\le1+\log_2 m\), so \(1+h_p^2=O((\log y)^2)=o(B)\) for the fixed \(q,\epsilon\).
+
+It remains essential that the product of the operators, repeated \(m\) times, fits the original arithmetic loss. At the actual precision \(s_p=\lceil 2mfa/p\rceil\), the bound obtained by summing the preceding estimates and using \(\sum A_\ell\le fa\) and at most \(f\) marks is
+\[
+ 128faB/p+mf\,y^{-14}(2mfa/p+1)+mf\,y^{40}
+\]
+per column dimension. Relative to the unit of allowed loss \(faB^2/p\), the three terms are bounded respectively by
+\[
+ \frac{128}{B},\qquad
+ O_P\left(\frac{y^{-2}\log y}{B^2}\right)
+       +\frac{my^{-14}p}{aB^2},\qquad
+ \frac{my^{40}p}{aB^2}.
+\]
+They tend uniformly to zero for \(p<x_1\), using \(p\le\exp(B^{1/6})\) and \(a\ge xe^B\). Thus the changed tolerance is compatible with the same \(3\,\operatorname{loss}(p)\) bound in the product estimate. The level-prime contribution also retains slack: \(\log N=O(mB)\), so \(4mfb\log N=O(m^2fbB)=O(faB)\) by \(m^2=O(y)\le O(x)\). These estimates explain why the local repair and the summed budget need not couple the lift count to \(\sqrt{x}\).
+
+\medskip
+\noindent\textit{Access to the row space.}
+The completion argument uses the reference result that a row orthogonal to all appropriate restrictions of forms on a unitary group of rank one larger must vanish. To apply the restriction estimate, put \(A=r^4\) and \(Q=(\sqrt{g})^{\lceil y\rceil}\). The latter replaces \((\sqrt{g})^{\lceil x\rceil}\) in the reference application. We have \(\log Q\asymp By\); the absolute weight bound is \(O(b)\), and the gap of the doubled parameters is controlled by \(h=2r^8\). The smaller gap conditions at \(A\) and at \(r^7\) are therefore compatible with the chosen weights. The Laplace estimate for the matrix coefficients has a numerical hypothesis of the form
+\[
+ 10^{30}\bigl((2r+1)^2\log Q\bigr)^3\le r^7 .
+\]
+Its left side is \(O(y^{33}B^3)\), whereas \(r^7\asymp y^{35}\). The required bound on the absolute weights by \(Q\), even after multiplying by fixed polynomial factors in the rank, field degree and conductor, also has slack because \(\log Q\asymp By\). For example, with the exact choice \(L_0=\lceil20b\rceil\), both \(2000(r+L_0+1)^6\) and \(g\,\operatorname{cuspConst}(E,r,N_1d)^2\) are less than \(Q\): the cusp constant in the reference is a polynomial in \(f,r,N_1d\) and the root discriminant, and \(b^{10y}\le Q\).
+
+There is a further size condition in the restriction argument, namely the size of the real conjugating element \(\omega\) that aligns the two discrete-series parameters. The reference bound for separated weights gives
+\[
+ \|\omega\|\le(r+1)^2(6w_0)^{2m+1},\qquad w_0\le2b.
+\]
+Hence \(\log\|\omega\|^2=O(mB+\log r)\), whereas \(\log Q\ge10By\). This ensures \(\|\omega\|^2\le Q\). Conjugation therefore sends a matrix at distance at most one from the identity to a matrix of norm at most \(Q+1\), using \(\|\omega^{-1}\|=\|\omega\|\) in the unitary group. This supplies the matrix bound in the Laplace-method application, which does not follow merely from the weight gap.
+
+For the restriction lemma itself, the inequalities involving \(A\) include \(8(r+1)^2<A\), \(20(2r+1)^2<A\), and \(2f(r+1)+2\le A\); the last compares \(O_P(y^{16}\log y)\) with \(A\asymp y^{20}\). The lemma requires an auxiliary real size (distinct from the lift count \(m\)) at least \(Q^{20A(f+1)}\) whose \((3r+2)\)-th power fits under the size of the grid level. At the chosen level \(\overline{\pi_g}^{\,b_1}\), the logarithm of the size is \(b_1\log\sqrt g\asymp bB\). Taking the auxiliary size at its lower bound costs logarithm \(O_P(rAfBy)=O_P(y^{37}B\log y)\), which is negligible in comparison. In particular the use of the smaller \(Q\) does not require changing this level or asserting a new restriction theorem. The steep parameters, nonvanishing matrix-coefficient argument, descent and period identities are the reference ones, evaluated at the new data.
+
+\medskip
+\noindent\textit{Common-family comparison.}
+The shortness and coverage estimates supply an independent family of rows. The restriction estimate bounds the cost of completing this family when proving the lower volume bound. Both inequalities therefore concern the same lifted maps and the same rows, all formed after the transfer from \(y\) to \(x\).
+
+The underlying counting, restriction, theta-lifting and Selmer theorems come from the compact development \cite{compact}. Appendix~\ref{sec:lean-geometry} lists the declarations for the two adapted applications and the volume estimates that use them.
+
+\section{From the defect to the prime error}\label{sec:exit}
+
+\subsection{Normalization constant}
+
+For a Dirichlet character \(\xi\), write \(\widetilde L(\xi,s)=(s-1)L(s,\xi)\) for the principal character and \(\widetilde L(\xi,s)=L(s,\xi)\) otherwise. The removable singularity at \(s=1\) is filled in. The normalization from the upstream compact development is
+\[
+ c_{d,M}=\frac{1}{\varphi(M)}\Rea\left\{
+ \sum_{\xi\bmod M}\left(
+ \frac{\widetilde L'(\xi\chi_d,1)}{\widetilde L(\xi\chi_d,1)}
+ -
+ \frac{\widetilde L'(\xi,1)}{\widetilde L(\xi,1)}
+ \right)-1\right\},
+\]
+where \(\xi\chi_d\) is taken at modulus \(Md\). For \(M=1\), this gives \(c_{d,1}=-1-\ell_d\), with \(\ell_d\) as in Section~\ref{sec:producers}.
+
+\subsection{The defect identity and the choice of cutoff}
+
+The relation between the arithmetic defect and the prime error is
+\begin{equation}\label{eq:rem}
+ \Delta=a\{T[R_{d,N_0}(x)-R_{d,N_0}(x_1)]
+                  +U R_{d,1}(x_1)\}.
+\end{equation}
+Indeed, if \(\nu\) is a unit modulo \(N_1\), the translate \([-\nu]\mathcal U\) contains all \(T\) thick places when \(\nu\equiv1\bmod N_0\), and none otherwise. If \(\nu\) is not a unit, then \([-\nu]=1\), the translate is \(\mathcal U\), and no thick place occurs. Since \(N_0\) and \(N_1\) have the same prime divisors, the latter case also has \(\nu\not\equiv1\bmod N_0\). Summing the positive parts over \(\mathcal U\) therefore gives
+\[
+ \sum_{\tau\in\mathcal U}\operatorname{Ask}(a,\tau)
+ =T\{F_{N_0}(x)-F_{N_0}(x_1)\}+U F_1(x_1),
+\]
+where \(F_M(z)=a\sum_\nu\lambda_{d,M}(\nu)(1/\nu-1/z)_+\).
+For \(z\in\{x,x_1\}\), the original degree satisfies \(a\ge z\), so this is exactly the finite ramp in the source. Substituting
+\(F_M(z)=a(R_{d,M}(z)+\log z/\varphi(M)+c_{d,M})\),
+the constants for \(M=N_0\) cancel in the difference. The remaining main term is
+\[
+ a\left\{\frac{T}{\varphi(N_0)}(\log x-\log x_1)
+              +U(\log x_1-1-\ell_d)\right\}.
+\]
+This equals \(U\operatorname{mainAsk}\) by the source definition of the mean nominal weight and \(f=U\varphi(N_0)\). Subtracting \(U\operatorname{mainAsk}\) proves \eqref{eq:rem}.
+
+\begin{importedinput}[Analytic window]\label{in:analytic}
+For a fixed prime \(d\equiv7\bmod8\) and a positive integer \(M\) coprime to \(d\), for all sufficiently large \(t\) and every \(A\in[0,e^t]\), some \(u\in[t,t^2]\) satisfies
+\[
+ R_{d,M}(e^u)-A R_{d,1}(e^u)\le e^{-t}.
+\]
+\end{importedinput}
+The analytic window is an input from the upstream compact development \cite{compact}. Its proof uses analytic continuation of the Laplace transforms and a concentrated gamma moment to find a good point in each long window. The estimate is uniform in the displayed interval of \(A\), for fixed \(d,M\).
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+Choose data from Lemma~\ref{lem:supply}. Because \(U>0\), \(B>0\), and \(T\ge U/B\), we have \(T>0\) and \(0<U/T\le B\). Set \(\tau=10^6\log x\). Since \(B=x^\epsilon\le e^\tau\), Input~\ref{in:analytic} with \(M=N_0\) and \(A=U/T\) gives \(u\in[\tau,\tau^2]\). Replace \(X_1\) by \(u\). The original \(X_1\ge\tau^2\) shows that \(10^6u\le B\) and \(6\log u\le\log B\), while \(u\ge\tau\) gives the required lower bound. The other admissibility conditions are unchanged; the weights are evaluated at the new parameters. In what follows, \(\Delta\) refers to this datum.
+
+By \eqref{eq:rem},
+\[
+ R_{d,N_0}(x)=\frac{\Delta}{aT}
+             +R_{d,N_0}(e^u)-\frac{U}{T}R_{d,1}(e^u).
+\]
+Proposition~\ref{prop:star}, applied to this datum, and the window inequality yield
+\begin{align*}
+ R_{d,N_0}(x)&\le (23+o(1))\frac{faB^4}{maT}+x^{-10^6}\\
+ &\le (23+o(1))\frac{\varphi(N_0)B^5}{m}+x^{-10^6}\\
+ &\le (23+o(1))\varphi(N_0)x^{5\epsilon-q/2}+x^{-10^6}.
+\end{align*}
+The right side divided by \(x^{6\epsilon-q/2}\) tends to zero, since \(\epsilon>0\) and \(q\le1\). It is therefore at most one after division for all sufficiently large \(x\), proving the asserted upper bound. The rank and field-degree estimates follow from Section~\ref{sec:record}.
+\end{proof}
+
+\section{How much saving does a fixed zero require?}\label{sec:rh}
+
+Fix a hypothetical zeta zero with real part \(\beta>1/2\). The reference twist-avoidance theorem lets us choose one auxiliary prime so that the twisted terms in the prime-error transform cannot cancel the pole at that zero. The reference Landau lemma then rules out the pole if the prime error has a one-sided bound with exponent below \(\beta-1\). Our choice of \(q<1\) is tailored to that exponent.
+
+\begin{importedinput}[Quadratic twist avoidance and polar Landau lemma]\label{in:zero}
+Let \(M=18480\), \(1/2<\theta<1\), and \(Y_0\ge0\).
+\begin{enumerate}
+\item Some prime \(d\equiv9239\bmod M\) has the property that every pole-removed \(L\)-function \(\widetilde L(\xi\chi_d,s)\), for \(\xi\) modulo \(M\), is nonzero on \(\Rea s\ge\theta,\ |\operatorname{Im}s|\le Y_0\).
+\item For such a prime (and more generally \(d\equiv7\bmod8\) prime to \(M\)), the Laplace transform of \(v\mapsto R_{d,M}(e^v)\),
+\[
+ \mathcal L_{d,M}(s)=\int_0^\infty R_{d,M}(e^v)e^{(1-s)v}\,dv,
+\]
+initially for \(\Rea s>2\), has meromorphic continuation to \(\Rea s>0\), with at most simple poles there. For \(s\ne1\) in \(\Rea s>\theta\), its residue is
+\[
+ \mathfrak r(s)=\frac{\sum_{\xi\bmod M}
+  \bigl(\operatorname{ord}_s\widetilde L(\xi,\cdot)
+  -\operatorname{ord}_s\widetilde L(\xi\chi_d,\cdot)\bigr)}
+ {\varphi(M)s(1-s)}.
+\]
+The transform is analytic on \(\Rea s\ge1\), with the singularity at \(1\) removed; set \(\mathfrak r(1)=0\). If \(\Rea\mathfrak r(t)\ge0\) for all real \(t>\theta\) and \(R_{d,M}(e^v)\le e^{(\theta-1)v}\) eventually, then \(\mathfrak r(s)=0\) throughout \(\Rea s>\theta\).
+\end{enumerate}
+\end{importedinput}
+The exact statements in Input~\ref{in:zero} come from the upstream compact development \cite{compact}. The twist-avoidance argument uses a mean-square estimate for quadratic character sums in the tradition of Jutila \cite{jutila}. The one-sided argument uses Landau's singularity principle for Laplace transforms of one sign \cite[Chapter~II, Theorem~5b]{widder}. Appendix~\ref{sec:lean-analytic} locates the exact Lean statements.
+
+\begin{corollary}[A sufficient scale at a given point]\label{cor:rh}
+Fix \(\rho\) with \(1/2<\beta=\Rea\rho<1\). For any \(q\in[1/2,1)\) satisfying \(q/2>1-\beta\), the bound of Theorem~\ref{thm:main} at that \(q\), together with Input~\ref{in:zero}, implies \(\zeta(\rho)\ne0\).
+\end{corollary}
+\begin{proof}
+Suppose \(\zeta(\rho)=0\) and set \(M=18480\). With \(q\) fixed as in the statement, choose \(\epsilon\) so that
+\[
+ 0<\epsilon<q/100,\qquad 6\epsilon<q/2+\beta-1.
+\]
+Choose
+\(\max(1/2,1+6\epsilon-q/2)<\theta<\beta\).
+The residue class \(9239\) is a unit modulo \(M\) and forces \(d\equiv7\bmod8\). Apply Input~\ref{in:zero} with \(Y_0=|\operatorname{Im}\rho|\), and fix the resulting prime \(d\) once and for all. In particular every twisted order in the numerator of \(\mathfrak r(\rho)\) is zero. The untwisted principal character has \(L\)-function \(\zeta(s)\prod_{p\mid M}(1-p^{-s})\), so its pole-removed function vanishes at \(\rho\). The other untwisted orders are nonnegative. Hence \(\mathfrak r(\rho)\ne0\).
+
+For real \(t\in(\theta,1)\) the same twist avoidance eliminates the twisted orders, and \(t(1-t)>0\); thus \(\mathfrak r(t)\ge0\). For \(t\ge1\) analyticity gives residue zero. On the other hand Theorem~\ref{thm:main}, for this \emph{one fixed} \(d\), gives
+\[
+ R_{d,M}(x)\le x^{6\epsilon-q/2}\le x^{\theta-1}
+\]
+eventually. The polar Landau lemma now forces \(\mathfrak r(\rho)=0\), contradicting the nonzero residue.
+\end{proof}
+
+For each \(\beta>1/2\) in the critical strip there is such a \(q<1\). Applying the corollary pointwise and using the functional equation recovers the ordinary zeta conclusion of the reference argument. Only the power saving enters this deduction. The coefficient \(23\) in \eqref{eq:sharp} comes from keeping track of the volume allowances and can be read independently. The companion Lean development also carries out the pointwise deduction for Dirichlet characters (Appendix~\ref{sec:lean-analytic} and the checks that follow).
+
+\appendix
+\section{An exact factorial encoding}\label{sec:factorial}
+
+\subsection{An unweighted model}
+
+Write \(\Lambda\) for the von Mangoldt function and \(z_+=\max(z,0)\) for the positive part of a real number. As a model for the arithmetic quantity of interest, consider
+\[
+ S(x)=\sum_{\nu\le x}\Lambda(\nu)(x/\nu-1).
+\]
+The weight at \(\nu=p^h\) is \(\log p\), not \(\log(p^h)\). The positive-part kernel \((x/\nu-1)_+\) is particularly natural from the point of view of factorial valuations. Indeed, for a positive integer \(A\) partitioned into \(W\) positive integers \(a_1,\ldots,a_W\), consider \(\prod_i(a_i-1)!\). At a fixed prime \(p\), Legendre's formula \cite[p.~10]{legendre} expresses its valuation as a sum of floor functions. Minimizing over partitions gives the identity
+\begin{equation}\label{eq:intro-gcd}
+ v_p\left(\gcd_{\substack{a_i\ge1\\ \sum_i a_i=A}}
+                    \prod_{i=1}^W(a_i-1)!\right)
+ =\sum_{h\ge1}(\lceil A/p^h\rceil-W)_+,
+ \qquad A\ge W .
+\end{equation}
+The individual minima at all powers of one prime are attained simultaneously, as follows from a base-\(p\) construction. Denote the gcd in \eqref{eq:intro-gcd} by \(D(A,W)\), and set \(x=A/W\). The valuation formula gives
+\[
+ 0\le \frac{\log D(A,W)}{W}-S(x)\le\frac{\psi(x)}{W},
+ \qquad \psi(x)=\sum_{\nu\le x}\Lambda(\nu).
+\]
+Indeed, for \(\nu\le x\) the rounding error in each ramp is
+\((\lceil A/\nu\rceil-A/\nu)/W\in[0,1/W)\); for \(\nu>x\) both ramps vanish. The weighted version below applies at the actual degree of the construction and includes its quadratic character and congruence restrictions.
+
+For example, take \(A=8\) and \(W=2\). Up to order, the four partitions give factorial products \(0!\,6!=720\), \(1!\,5!=120\), \(2!\,4!=48\), and \(3!\,3!=36\). Their gcd is \(12\). The last partition attains the minimum valuation at \(2\), while the middle two attain the minimum at \(3\). Thus the gcd can encode all the local minima even when none of the partitions realizes it. Bounding the weighted gcd used below still requires the geometric comparison.
+
+Why is \(S(x)\) a useful model for the arithmetic input of the proof? Its main term is \(x\log x-(1+\gamma)x\), where \(\gamma\) is Euler's constant. Under RH the classical von Koch estimate \cite{vonkoch} \(\psi(x)=x+O(\sqrt{x}\log^2 x)\), together with partial summation, gives
+\[
+ S(x)=x\log x-(1+\gamma)x+O(\sqrt{x}\log^2 x).
+\]
+For the constant, partial summation gives
+\(\sum_{\nu\le x}\Lambda(\nu)/\nu=\log x+c+O(x^{-1/2}\log^2 x)\)
+under the same assumption. Integrating this sum against the Abel kernel \(u x^{-1-u}\) on \([1,\infty)\) for \(u>0\) and letting \(u\downarrow0\) identifies \(c\) with the constant term of \(-\zeta'(1+u)/\zeta(1+u)=u^{-1}-\gamma+O(u)\), namely \(-\gamma\). Subtracting \(\psi(x)\) from \(x\sum_{\nu\le x}\Lambda(\nu)/\nu\) yields the displayed formula. The relation of zeros to this model is also visible in the Mellin integral
+\[
+ S(x)=\frac{1}{2\pi i}\int_{\Rea s=c_0}
+      -\frac{\zeta'(s)}{\zeta(s)}
+      \frac{x^s}{s(s-1)}\,ds,\qquad c_0>1.
+\]
+The kernel follows by integrating the Dirichlet series termwise and using the residues at \(0\) and \(1\). A zero \(\rho\) of multiplicity \(j\) gives a pole with residue \(-j x^\rho/(\rho(\rho-1))\); its scale is \(x^{\Rea\rho}\), or \(x^{\Rea\rho-1}\) after dividing by \(x\). This motivates the normalized error scale below.
+
+\subsection{Weighted factorials}
+We now give an integral expression for the arithmetic defect, without using the geometric input. Let $\mathcal Q$ be a finite set of prime powers, and assign to each $q\in\mathcal Q$ a nonnegative integer $c_q$. Define
+\[
+ F_{\mathcal Q}(r)=\prod_{p^h\in\mathcal Q}p^{c_{p^h}\lfloor r/p^h\rfloor}
+ \quad(r\in\Z_{\ge0}).
+\]
+The dependence on the weights is suppressed in the notation. For positive integers $A,W$, put
+\begin{equation}\label{eq:weightedD}
+ D_{\mathcal Q}(A,W)=
+ \gcd_{\substack{r_i\geq0\\\sum_{i=1}^W r_i=A-W}}
+ \prod_{i=1}^W F_{\mathcal Q}(r_i)
+\end{equation}
+when $A\geq W$, and put $D_{\mathcal Q}(A,W)=1$ otherwise.
+
+The local valuation is a remainder-minimization problem. For a prime power $p^h$, each of the $W$ summands can absorb at most $p^h-1$ units as a remainder before contributing another unit to the floor sum. The minima at the successive powers of a fixed prime can be attained by the same composition, using its base-$p$ digits. Compositions for different primes need not agree: the gcd takes the minimum separately at each prime.
+
+\begin{lemma}[Simultaneous minima]\label{lem:valuation}
+For every prime $p$,
+\begin{equation}\label{eq:valuation}
+ v_p(D_{\mathcal Q}(A,W))=
+ \sum_{p^h\in\mathcal Q}c_{p^h}\pos{\lceil A/p^h\rceil-W}.
+\end{equation}
+\end{lemma}
+\begin{proof}
+For $A<W$ both sides vanish. Otherwise let $N=A-W$. For any composition of $N$ into $W$ nonnegative integers and any $h\geq1$, the sum of the residues modulo $p^h$ is at most $W(p^h-1)$. Hence
+\[
+ \sum_i\lfloor r_i/p^h\rfloor\geq\max(0,\lceil A/p^h\rceil-W).
+\]
+To attain all these lower bounds at once, fix $p$ and recursively set
+\[
+ n_0=N,\qquad n_{j+1}=\max(0,\lceil(n_j-W(p-1))/p\rceil).
+\]
+Then $0\leq n_j-pn_{j+1}\leq W(p-1)$. The recurrence terminates: if $n_j>0$, then $n_{j+1}\leq\lfloor n_j/p\rfloor<n_j$. Choose $W$ digits $d_{ij}\in\{0,\ldots,p-1\}$ whose sum is $n_j-pn_{j+1}$. Put $r_i=\sum_{j\geq0}d_{ij}p^j$. Telescoping shows that $\sum_i r_i=N$ and that $\sum_i\lfloor r_i/p^h\rfloor=n_h$. The ceiling identity $\lceil\lceil z\rceil/p\rceil=\lceil z/p\rceil$ gives by induction $n_h=\max(0,\lceil A/p^h\rceil-W)$; if the inner maximum has already reached zero, all subsequent terms are zero. Nonnegativity of the weights now gives the minimum of their weighted sum. The gcd takes this minimum separately at each prime; no single composition attaining the minima for all primes is needed.
+\end{proof}
+
+\begin{remark}[Relation to least common multiples]\label{rem:lcm}
+In the unweighted case of \eqref{eq:intro-gcd}, put \(N=A-W\), and let \(L_j=\operatorname{lcm}(1,\ldots,j)\), with \(L_0=1\). The identity in Lemma~\ref{lem:valuation} also gives
+\[
+ \begin{aligned}
+ D(A,W)&=
+ \frac{(A-1)!}{\displaystyle\prod_{j=1}^{W-1}L_{\lfloor(A-1)/j\rfloor}}\\
+ &=\frac{N!}{\displaystyle\operatorname{lcm}_{r_1+\cdots+r_W=N}
+                            \binom{N}{r_1,\ldots,r_W}}.
+ \end{aligned}
+\]
+Indeed, \(\lceil A/p^h\rceil-W=\lfloor(A-1)/p^h\rfloor-(W-1)\), and the contribution subtracted from the factorial valuation is
+\[
+ \sum_{h\ge1}\min\{W-1,\lfloor(A-1)/p^h\rfloor\}
+ =\sum_{j=1}^{W-1}v_p(L_{\lfloor(A-1)/j\rfloor}).
+\]
+The second equality follows by taking valuations of the multinomial coefficients. For \(W=2\), it is the factorial-gcd form of Farhi's binomial-row identity \cite{farhi}. Hong \cite{hong} showed that Farhi's identity is equivalent to Nair's earlier identity for the least common multiple of the weighted coefficients \(j\binom{n}{j}\) \cite{nair}. Kummer's carry criterion \cite{kummer} is the classical context for the simultaneous digit argument. The arbitrary nonnegative weights preserve the same simultaneous digit minimum, so the weighted form is an elementary extension of the classical carry calculation. The character-weighted arithmetic defect is an application of this valuation formula.
+\end{remark}
+
+\begin{proposition}[Integral encoding of the arithmetic defect]\label{prop:integer}
+For an admissible datum, let \(\mathcal Q_1\) be the prime powers \(\nu\le a\) congruent to \(1\bmod N_0\), and \(\mathcal Q_0\) the remaining prime powers \(\nu\le a\), each with weight \(c_\nu=1-\chi_d(\nu)\). With the notation of Section~\ref{sec:record}, put \(W=\lceil a/x\rceil\), \(W_1=\lceil a/x_1\rceil\) and
+\[
+ \mathcal I=D_{\mathcal Q_1}(a,W)^T
+ D_{\mathcal Q_1}(a,W_1)^{U-T}
+ D_{\mathcal Q_0}(a,W_1)^U.
+\]
+Then
+\[
+ |\log\mathcal I-U\,\operatorname{mainAsk}-\Delta|\le2U\psi(x_1),
+ \qquad \psi(z)=\sum_{\nu\le z}\Lambda(\nu).
+\]
+\end{proposition}
+\begin{proof}
+Both the thick set and the tops lie in cosets of the same reduction kernel, so \(0\le T\le U\). By the exact weighted valuation formula, the logarithm of the displayed integer is the sum of the rounded ramps. For \(z=x,x_1\), the difference
+\[
+ (\lceil a/\nu\rceil-\lceil a/z\rceil)_+-(a/\nu-a/z)_+
+\]
+has absolute value less than one and vanishes for \(\nu\ge z\). The translation count used to prove \eqref{eq:rem} assigns precisely \(T\) thick contributions to \(\nu\equiv1\bmod N_0\) and zero otherwise; all remaining contributions are thin. Consequently the unrounded ramps sum to \(\Delta+U\,\operatorname{mainAsk}\). Each prime power contributes at most \(U c_\nu\log p\) to the total rounding error, and \(c_\nu\le2\), giving the claim.
+\end{proof}
+In the family of Theorem~\ref{thm:main}, \(U/T\le B\) and \(a\ge xb\). Chebyshev's bound \cite{nair} and \(x_1\le b^{10^{-6}}\) give
+\[
+ \frac{|\log\mathcal I-U\operatorname{mainAsk}-\Delta|}{aT}
+ \ll\frac{Bx_1}{xb}.
+\]
+Since \(B=x^\epsilon\), this is \(o(x^{-A})\) for every fixed \(A>0\). The formula holds at the actual integer degree \(a\), without replication. The integer \(\mathcal I\) is not asserted to be a divisor of the geometric maps or their rational scaling \(q_{\rm loc}\).
+
+Combining Proposition~\ref{prop:integer} with \eqref{eq:unrounded-sharp} gives the upper bound
+\[
+ \begin{aligned}
+ \log\mathcal I &\le U\,\operatorname{mainAsk}+2U\psi(x_1)\\
+ &\quad+\frac1m\left(L+\frac{2L+b+10\log(1+b^2)\mathcal B}{1-4/b^2}\right).
+ \end{aligned}
+\]
+The determinant argument bounds \(\Delta\) directly; the factorial identity translates that bound into an arithmetic inequality with an explicit rounding error.
+
+\section{Lean sources and verification}\label{sec:verification}
+
+The \emph{upstream compact development} is the edition released by L.~Sernau and colleagues at Anthropic, with Lean text and documentation by Claude, cited at its pinned revision in \cite{compact}. The \emph{companion Lean development} is the source distributed with this manuscript. It includes the upstream sources, the two-scale adaptations recorded in \leancode{patches/two-scale.patch}, and the new comparison and analytic-exit proofs. Paths below are relative to the companion project root. Files are cited by path and individual declarations by their Lean names.
+
+The companion project pins Lean 4.35.0 and its default library target is \leancode{TwoScale}, with entry point \leancode{src/TwoScale.lean}. The verification script is \leancode{verification/two_scale/check.sh}.
+
+\subsection{Geometric inputs and their adaptations}\label{sec:lean-geometry}
+
+The admissibility and size changes affect \leancode{src/New/Data/AdmissibleData.lean}, \leancode{src/New/Data/Magnitudes.lean}, and \leancode{src/New/Seesaw/IndexTypes.lean}. The geometric changes affect \leancode{src/New/Trace/GoodIdempotent.lean}, \leancode{src/New/Exchange/RowsReached.lean}, \leancode{src/New/Columns/MarkedPrimeType.lean}, and \leancode{src/New/Columns/SizeEstimates.lean}. The marked-operator tolerances use \(y^{-14}\) and \(y^{40}\), and the restriction argument uses \(\lceil y\rceil\). Polynomial upper error bounds still use \(x\).
+
+\begin{itemize}
+\item The admissibility record \leancode{Data} and constant \leancode{Parameters.c} are in \leancode{src/New/Data/AdmissibleData.lean}. The period factor \leancode{Parameters.bigOmega} is defined in \leancode{src/New/Data/Different.lean}, with the bound used in Lemma~\ref{lem:heightpos} supplied in \leancode{src/New/Seesaw/IndexTypes.lean}.
+\item \leancode{src/New/Endgame/ShortAndEnough.lean} gives \leancode{Data.short_forms}, \leancode{Data.enough_forms}, \leancode{Data.IndexLe}, and the defect identity \leancode{Data.remainder_eq}. The combined shortness and coverage estimate in Input~\ref{in:producer} is \leancode{Data.exists_family_covolumeSq_le} in \leancode{src/New/Endgame/LongForms.lean}.
+\item The elementary-divisor estimate uses \leancode{HeckeSizes} in \leancode{src/New/TwistedHecke/Counting.lean}. The bound on the conjugating element in the restriction argument is in \leancode{src/New/DiscreteSeries/RestrictionLemma.lean}. The local divisibility argument uses \leancode{src/New/Columns/LocalStatement.lean} and \leancode{Data.primeSum_eq_sum_localAsk} in \leancode{src/New/Columns/SizeEstimates.lean}. The twist conditions are \leancode{Data.MFoldTwist} in \leancode{src/New/Exchange/LValueRatio.lean} and \leancode{Data.IsFitFamily} in \leancode{src/New/Selmer/FitTwists.lean}.
+\item \leancode{src/New/Endgame/LongForms.lean} also gives \leancode{Data.heightLe_volume_rows} and \leancode{Data.heightLe_volume_ratio_sq}, the estimates in Input~\ref{in:relative}. The volume factorization is \leancode{Data.volume_iota_eq_prod_liftVolume} in \leancode{src/New/Rows/RowVolume.lean}. Placewise heights and their product formula are \leancode{HeightLe} and \leancode{HeightLe.nonneg} in \leancode{src/New/Heights/Heights.lean}.
+\item The completion allowance in Appendix~\ref{sec:completion} uses \leancode{src/New/Exchange/CrudeRows.lean}, \leancode{Data.normSqAt_goodProjTranslate_le} in \leancode{src/New/Rows/MonomialCoefficientVector.lean}, and \leancode{Data.CostsSquares} in \leancode{src/New/Exchange/CostOfSquares.lean}. The determinant comparison is \leancode{one_determinant} in \leancode{src/New/Heights/OneDeterminant.lean}.
+\end{itemize}
+
+\subsection{Existence and analytic inputs}\label{sec:lean-analytic}
+
+\begin{itemize}
+\item \leancode{src/New/Data/DataExist.lean} gives \leancode{exists_data}, the diagonal existence theorem in Input~\ref{in:supply}. The prime-window input to that theorem is \leancode{exists_prime_modEq_one_log_mem} in \leancode{src/Lib/Analytic/Primes/AuxiliaryPrimes.lean}.
+\item \leancode{src/New/Endgame/PrimeError.lean} gives \leancode{primeError} and its transform theorem \leancode{isPolar_primeError}. The analytic window in Input~\ref{in:analytic} uses \leancode{IsPolar.exists_window_sub_mul_le} in \leancode{src/New/Endgame/OneSidedCriterion.lean}.
+\item Input~\ref{in:zero} uses \leancode{exists_entireL_quadTwist_ne_zero} in \leancode{src/Lib/Analytic/QuadraticTwist/ZeroFreeTwist.lean} and \leancode{IsPolar.landau} in \leancode{src/Lib/Analytic/Landau/PolarLandau.lean}, together with the transform theorem above.
+\end{itemize}
+
+\subsection{Checks of the modified argument}
+
+For comparison, the original scalar step is \leancode{star_inequality} in \leancode{src/New/Main.lean} of the upstream tree.
+
+\begin{itemize}
+\item \leancode{src/New/Data/TwoScaleExist.lean} gives \leancode{exists_data_two_scale}, corresponding to Lemma~\ref{lem:supply}.
+\item \leancode{src/Scalar.lean} gives \leancode{Data.integral_forms_long_sharp} for \eqref{eq:long-sharp} and \leancode{Data.collective_unrounded_sharp} and \leancode{Data.collective_unrounded} for \eqref{eq:unrounded-sharp} and \eqref{eq:unrounded}, respectively. The ratio limits and coefficient \(23\) are recorded in \leancode{Data.sharp_ratios} and \leancode{Data.eventually_collective_twenty_three}.
+\item \leancode{src/Exit.lean} gives \leancode{eventually_primeError_sharp} for \eqref{eq:sharp}, with \(23+\eta\) for every fixed \(\eta>0\), and \leancode{eventually_primeError_from_collective} for the coarser power bound.
+\item \leancode{src/FixedZero.lean} gives the exponent choice \leancode{fixed_zero_exponents} and the fixed-prime criterion \leancode{fixed_zero_from_collective}. The declarations \leancode{reduced_scale_nonvanishing} and \leancode{reduced_scale_zeta_zeros_on_line} use a strictly reduced scale chosen after fixing a hypothetical zero, as in Corollary~\ref{cor:rh}. The same file contains the diagonal versions \leancode{two_scale_nonvanishing} and \leancode{two_scale_zeta_zeros_on_line}, which take \(q=1\). Both terminal arguments use \leancode{eventually_primeError_from_collective}, whose proof uses the coarser uniform consequence \leancode{Data.collective_sixtyseven} of \eqref{eq:unrounded}. The sharp coefficient theorem is a separate result, not a dependency required for the zero-free conclusion.
+\end{itemize}
+
+\subsection{Local verification record}
+
+On 2 December 2026 the companion Lean sources and build configuration were checked on arm64 macOS using the pinned Lean 4.35.0 toolchain, Lake 5.0.0, and the locked dependency revisions. The run reused local build and dependency caches. The command \leancode{bash verification/two_scale/check.sh} exited successfully: the Lake build completed (9,845 jobs), the targeted dependency traversal visited 207,832 declarations without finding any of the listed upstream terminal theorems, and all 20 selected axiom reports contained only \leancode{propext}, \leancode{Classical.choice}, and \leancode{Quot.sound}. Direct rechecks of 13 source files, including the modified geometric and existence files and the final scalar and analytic arguments, also exited successfully.
+
+In particular, the checked declarations include \leancode{reduced_scale_nonvanishing}, \leancode{reduced_scale_zeta_zeros_on_line}, and \leancode{eventually_primeError_sharp}. The latter establishes the bound in \eqref{eq:sharp} in the form with \(23+\eta\) for every fixed \(\eta>0\). The verification commands and results are documented in \leancode{verification/PUBLICATION_AUDIT.md}.
+
+\subsection{Scope of the checks}
+
+The supported build target is \leancode{TwoScale}. The source tree also includes the upstream terminal modules \leancode{src/New/Main.lean} and \leancode{src/Main.lean} for reference. The dependency check inspects available declaration bodies for the upstream terminal theorems named in the script. It establishes that those names do not occur in the inspected dependencies. The factorial encoding has a separate proof on paper in Appendix~\ref{sec:factorial}.
+
+\section{The cost of completing a family}\label{sec:completion}
+In the lower covolume comparison, completing \(n\) independent rows to the full dimension \(d_r\) gives a forward volume-ratio height bound \(V+2\delta+(d_r-n)C\) before the completion allowance is absorbed. The available bound per added row is
+\[
+ C=x_1^2b^2+x^{99}+4m^2t x^{999}.
+\]
+The three terms come from the pointwise squared-norm bound, the passage to the projected class-sum norm, and the squared-volume bound with parameter \(2m^2\), respectively. Appendix~\ref{sec:lean-geometry} gives the source locations. Squaring the forward height certificate and multiplying by the reciprocal squared-volume certificate gives
+\[
+ 0\le 2(V+2\delta+(d_r-n)C)+2d_r(2L-H).
+\]
+Inserting \(V=n(H-m\Delta+L)\) gives
+\[
+ nm\Delta\le(n+2d_r)L+2\delta+(d_r-n)(C-H).
+\]
+Only the relative completion allowance \(C-H\) matters in this inequality. Along the supplied family, \(x_1\ge x^{10^6}\), and the source's crude estimate \(|H|\le b^2x^{99}\) gives \(C-H\ge b^2(x_1^2-x^{99})\). Since \(a=xb+O(N_1)\), while \(f,N_1,B\) grow at most polynomially in \(x\), the ratio \((C-H)/L\) tends to infinity. The available estimate therefore cannot certify a fixed positive missing rank fraction while proving an upper bound \(m\Delta\le C_0 L\) with fixed \(C_0\). This is a statement about the allowance in the proof, not a lower bound on the actual cost of completing a family.
+
+Nor does a full determinant bound automatically restrict to a subspace: the matrices \(I\) and \(\operatorname{diag}(e^{-M},e^M)\) have equal determinants but arbitrarily different restrictions to the first line. The source factorization uses full matched Hecke spaces; the full determinant estimate does not by itself supply a restricted determinant estimate.
+
+\begin{thebibliography}{99}
+\bibitem{rubinstein} M. O. Rubinstein, \emph{An outline of the shortened proof of the Riemann Hypothesis}, version 1.5, 27 November 2026, archived as Hexagon 2611.01258v1. \url{https://hexagonmath.org/2611.01258v1}. See also the \href{https://math.uwaterloo.ca/~mrubinst/alpoge_claude_grh/rh-outline.pdf}{revised outline} (version 1.5.7, 29 November 2026) and the exposition of the original proof at \url{https://math.uwaterloo.ca/~mrubinst/alpoge_claude_grh/}.
+\bibitem{adriazola} J. Adriazola, \emph{The Alp\"oge--Claude Argument for the Riemann Hypothesis}, canonical reconstruction, revision \leancode{1cc63e998d2fbed1a835f7ecdc5cb8258d588523}, 26 November 2026. \href{https://github.com/jimjamzola/RH-Alpoge-Reconstruction/tree/1cc63e998d2fbed1a835f7ecdc5cb8258d588523/canonical}{Pinned source}.
+\bibitem{liu} B. Liu, \emph{On a complete written proof of the Riemann Hypothesis}, preprint, 27 November 2026. Version~1, cited here for its proposition numbering: \url{https://arxiv.org/abs/2611.38136v1}. Liu extended this account to Dirichlet \(L\)-functions in version~2, 1 December 2026: \url{https://arxiv.org/abs/2611.38136v2}.
+\bibitem{three} twinheterodox (contributor), \emph{Three simplifications in the Alp\"oge--Claude argument for Dirichlet GRH}, Hexagon preprint 2611.00828v1, 21 November 2026. \url{https://hexagonmath.org/2611.00828v1}.
+\bibitem{auxiliary} twinheterodox (contributor), \emph{Auxiliary primes and interpolation points in the Alp\"oge--Claude argument for Dirichlet GRH}, Hexagon preprint 2611.00839v1, 21 November 2026. \url{https://hexagonmath.org/2611.00839v1}.
+\bibitem{alpoge} L. Alp\"oge, announcement and remarks on the Riemann hypothesis proof with Claude, 20 November 2026. \url{https://alpo.ge/remark.pdf}
+\bibitem{behrend} F. A. Behrend, \emph{On sets of integers which contain no three terms in arithmetical progression}, Proc. Natl. Acad. Sci. USA \textbf{32} (1946), 331--332. \href{https://doi.org/10.1073/pnas.32.12.331}{doi:10.1073/pnas.32.12.331}.
+\bibitem{farhi} B. Farhi, \emph{An identity involving the least common multiple of binomial coefficients and its application}, Amer. Math. Monthly \textbf{116} (2009), 836--839. \href{https://doi.org/10.4169/000298909X474909}{doi:10.4169/000298909X474909}.
+\bibitem{hong} S. Hong, \emph{Nair's and Farhi's identities involving the least common multiple of binomial coefficients are equivalent}, 2009. \href{https://arxiv.org/abs/0907.3401}{arXiv:0907.3401}.
+\bibitem{jutila} M. Jutila, \emph{On mean values of Dirichlet polynomials with real characters}, Acta Arith. \textbf{27} (1975), 191--198. \href{https://doi.org/10.4064/aa-27-1-191-198}{doi:10.4064/aa-27-1-191-198}.
+\bibitem{kummer} E. E. Kummer, \emph{\"Uber die Erg\"anzungss\"atze zu den allgemeinen Reciprocit\"atsgesetzen}, J. Reine Angew. Math. \textbf{44} (1852), 93--146. \href{https://doi.org/10.1515/crll.1852.44.93}{doi:10.1515/crll.1852.44.93}.
+\bibitem{legendre} A.-M. Legendre, \emph{Th\'eorie des nombres}, 3rd ed., vol.~1, Firmin Didot Fr\`eres, Paris, 1830. \href{https://books.google.com/books?id=BTIVAAAAQAAJ}{Digitized edition}.
+\bibitem{litheta} J.-S. Li, \emph{Theta lifting for unitary representations with nonzero cohomology}, Duke Math. J. \textbf{61} (1990), 913--937. \href{https://doi.org/10.1215/S0012-7094-90-06135-6}{doi:10.1215/S0012-7094-90-06135-6}.
+\bibitem{nair} M. Nair, \emph{On Chebyshev-type inequalities for primes}, Amer. Math. Monthly \textbf{89} (1982), 126--129. \href{https://doi.org/10.1080/00029890.1982.11995398}{doi:10.1080/00029890.1982.11995398}.
+\bibitem{rallis} S. Rallis, \emph{Injectivity properties of liftings associated to Weil representations}, Compos. Math. \textbf{52} (1984), 139--169. \href{https://www.numdam.org/item/CM_1984__52_2_139_0/}{Numdam}.
+\bibitem{chowlaselberg} A. Selberg and S. Chowla, \emph{On Epstein's zeta-function}, J. Reine Angew. Math. \textbf{227} (1967), 86--110. \href{https://doi.org/10.1515/crll.1967.227.86}{doi:10.1515/crll.1967.227.86}.
+\bibitem{compact} L. Sernau and colleagues at Anthropic, with Claude, \emph{The Generalized Riemann Hypothesis for Dirichlet \(L\)-functions, in Lean 4}, compact edition, 25 November 2026, based on the proof of L. Alp\"oge with Claude, \leancode{lsernau/grh-lean}, revision \leancode{72fead102f663d5c7a407964a13dc0cf9d977207}. \href{https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact}{Pinned upstream source}.
+\bibitem{shapira} A. Shapira, \emph{Behrend-type constructions for sets of linear equations}, Acta Arith. \textbf{122} (2006), 17--33. \href{https://doi.org/10.4064/aa122-1-2}{doi:10.4064/aa122-1-2}.
+\bibitem{vonkoch} H. von Koch, \emph{Sur la distribution des nombres premiers}, Acta Math. \textbf{24} (1901), 159--182. \href{https://doi.org/10.1007/BF02403071}{doi:10.1007/BF02403071}.
+\bibitem{walfisz} A. Walfisz, \emph{Zur additiven Zahlentheorie. II}, Math. Z. \textbf{40} (1936), 592--607. \href{https://doi.org/10.1007/BF01218882}{doi:10.1007/BF01218882}.
+\bibitem{widder} D. V. Widder, \emph{The Laplace Transform}, Princeton Mathematical Series, vol.~6, Princeton University Press, 1941. \href{https://doi.org/10.1515/9781400876457}{doi:10.1515/9781400876457}.
+\end{thebibliography}
+\end{document}
