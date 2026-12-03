@@ -1,0 +1,26 @@
+[
+  {
+    "slug": "two-scale",
+    "title": "Arithmetic and geometric scales in the Alpöge–Claude argument",
+    "date": "2026-12-03",
+    "subject": "Number theory",
+    "summary": "Separates the arithmetic cutoff from the geometric scale in the Alpöge–Claude argument, allowing shorter chains of theta lifts and smaller geometric parameters. The resulting tradeoff in the prime-error estimate is applied to a fixed hypothetical zero. A separate observation interprets the arithmetic defect through weighted factorials.",
+    "verification": "Companion Lean development and local verification record (2 December 2026). The factorial observation is proved in the manuscript.",
+    "pdf": "paper/main.pdf",
+    "links": [
+      {
+        "label": "TeX source",
+        "path": "paper/main.tex"
+      },
+      {
+        "label": "Lean source",
+        "path": "src",
+        "type": "directory"
+      },
+      {
+        "label": "Verification record",
+        "path": "verification/PUBLICATION_AUDIT.md"
+      }
+    ]
+  }
+]

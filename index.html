@@ -49,7 +49,11 @@ main { padding: 2rem 0 3rem; }
 .about h2 { font: 400 1.4rem/1.3 var(--serif); margin-bottom: .65rem; }
 .about p { color: var(--muted); max-width: 45rem; margin: 0; font-size: .92rem; }
 footer { border-top: 1px solid var(--rule); padding: 1.2rem 0 2rem; color: var(--muted); font-size: .8rem; }
-#search-panel { margin: 1rem 0 0; }
+#search-panel { display: flex; flex-wrap: wrap; align-items: end; gap: .8rem 1.2rem; margin: 1rem 0 0; }
+#search-field { flex: 1 1 16rem; max-width: 28rem; }
+#subject-field { flex: 0 1 14rem; }
+#subject { width: 100%; border: 1px solid var(--rule); padding: .6rem .8rem; background: var(--bg); color: var(--ink); font: inherit; border-radius: 3px; }
+#subject:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; }
 #search-panel label { display: block; font-size: .85rem; color: var(--muted); margin-bottom: .3rem; }
 #search { width: 100%; max-width: 28rem; border: 1px solid var(--rule); padding: .6rem .8rem; background: var(--bg); color: var(--ink); font: inherit; border-radius: 3px; }
 [hidden] { display: none !important; }
@@ -74,28 +78,18 @@ footer { border-top: 1px solid var(--rule); padding: 1.2rem 0 2rem; color: var(-
       <span id="count" class="count" aria-live="polite"></span>
     </div>
     <div id="search-panel" hidden>
-      <label for="search">Search titles, subjects and descriptions</label>
-      <input id="search" type="search" placeholder="Search publications" autocomplete="off">
+      <div id="search-field" hidden>
+        <label for="search">Search titles, subjects and descriptions</label>
+        <input id="search" type="search" placeholder="Search publications" autocomplete="off">
+      </div>
+      <div id="subject-field" hidden>
+        <label for="subject">Subject</label>
+        <select id="subject"><option value="">All subjects</option></select>
+      </div>
     </div>
-    <div id="papers">
-      <!-- Add new publications here, most recent first, following the same article structure. -->
-      <article class="paper" id="two-scale">
-        <div class="meta">
-          <time datetime="2026-12-03">3 December 2026</time>
-          <span>Number theory</span>
-        </div>
-        <h3><a href="papers/two-scale/paper/main.pdf">Arithmetic and geometric scales in the Alpöge–Claude argument</a></h3>
-        <p class="summary">Separates the arithmetic cutoff from the geometric scale in the Alpöge–Claude argument, allowing shorter chains of theta lifts and smaller geometric parameters. The resulting tradeoff in the prime-error estimate is applied to a fixed hypothetical zero. A separate observation interprets the arithmetic defect through weighted factorials.</p>
-        <p class="verification">Companion Lean development and local verification record (2 December 2026). The factorial observation is proved in the manuscript.</p>
-        <div class="links">
-          <a class="primary" href="papers/two-scale/paper/main.pdf">Read paper (PDF)</a>
-          <a href="https://github.com/grantaj/math/tree/main/papers/two-scale">Project &amp; build instructions</a>
-          <a href="https://github.com/grantaj/math/blob/main/papers/two-scale/paper/main.tex">TeX source</a>
-          <a href="https://github.com/grantaj/math/tree/main/papers/two-scale/src">Lean source</a>
-          <a href="https://github.com/grantaj/math/blob/main/papers/two-scale/verification/PUBLICATION_AUDIT.md">Verification record</a>
-        </div>
-      </article>
-    </div>
+    <div id="catalogue-status" role="status">Loading publications…</div>
+    <noscript><style>#catalogue-status { display: none; }</style><p>Browse the <a href="https://github.com/grantaj/math/tree/main/papers">papers on GitHub</a> if JavaScript is disabled.</p></noscript>
+    <div id="papers"></div>
     <p id="empty" hidden>No publications match your search.</p>
   </section>
   <section class="about" aria-labelledby="about">
@@ -104,31 +98,6 @@ footer { border-top: 1px solid var(--rule); padding: 1.2rem 0 2rem; color: var(-
   </section>
 </main>
 <footer><div class="wrap"><a href="https://github.com/grantaj/math">grantaj/math</a> &nbsp;·&nbsp; <a href="https://github.com/grantaj/math/issues">Corrections and discussion</a></div></footer>
-<script>
-(() => {
-  const papers = [...document.querySelectorAll('#papers .paper')];
-  const search = document.getElementById('search');
-  const count = document.getElementById('count');
-  const empty = document.getElementById('empty');
-  const normalize = value => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-  const searchable = papers.map(paper => normalize(paper.textContent));
-  function filter() {
-    const terms = normalize(search.value).trim().split(/\s+/).filter(Boolean);
-    let visible = 0;
-    papers.forEach((paper, index) => {
-      const match = terms.every(term => searchable[index].includes(term));
-      paper.hidden = !match;
-      if (match) visible++;
-    });
-    count.textContent = visible === papers.length
-      ? visible + (visible === 1 ? ' publication' : ' publications')
-      : visible + ' of ' + papers.length + ' publications';
-    empty.hidden = visible !== 0;
-  }
-  if (papers.length >= 4) document.getElementById('search-panel').hidden = false;
-  search.addEventListener('input', filter);
-  filter();
-})();
-</script>
+<script src="catalogue.js" defer></script>
 </body>
 </html>
