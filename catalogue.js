@@ -4,7 +4,6 @@
   const list = document.getElementById("papers");
   const search = document.getElementById("search");
   const subject = document.getElementById("subject");
-  const count = document.getElementById("count");
   const empty = document.getElementById("empty");
   const status = document.getElementById("catalogue-status");
   const normalize = value => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -25,7 +24,7 @@
 
   function relativePath(path) {
     if (typeof path !== "string" || !path || path.split("/").some(part => !part || part === "." || part === ".." || /[\\?#:\u0000-\u001f]/.test(part))) {
-      throw new Error("Invalid relative publication path: " + path);
+      throw new Error("Invalid relative paper path: " + path);
     }
     return path.split("/").map(encodeURIComponent).join("/");
   }
@@ -35,7 +34,7 @@
     const slugs = new Set();
     for (const record of records) {
       for (const key of ["slug", "title", "date", "subject", "summary", "pdf"]) {
-        if (typeof record[key] !== "string" || !record[key].trim()) throw new Error("Missing publication field: " + key);
+        if (typeof record[key] !== "string" || !record[key].trim()) throw new Error("Missing paper field: " + key);
       }
       if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(record.slug) || slugs.has(record.slug)) throw new Error("Invalid or duplicate slug: " + record.slug);
       slugs.add(record.slug);
@@ -61,7 +60,7 @@
     const time = element("time", dateFormat.format(new Date(record.date + "T00:00:00Z")));
     time.dateTime = record.date;
     meta.append(time, element("span", record.subject));
-    const heading = element("h3");
+    const heading = element("h2");
     heading.append(link(record.title, pdf));
     article.append(meta, heading, element("p", record.summary, "summary"));
     if (record.verification) article.append(element("p", record.verification, "verification"));
@@ -95,15 +94,14 @@
     document.getElementById("subject-field").hidden = !showSubject;
     function filter() {
       const terms = normalize(search.value).trim().split(/\s+/).filter(Boolean);
-      let visible = 0;
+      let hasMatch = false;
       for (const paper of papers) {
         const match = (!subject.value || paper.record.subject === subject.value) && terms.every(term => paper.searchable.includes(term));
         paper.node.hidden = !match;
-        if (match) visible++;
+        if (match) hasMatch = true;
       }
-      count.textContent = visible === papers.length ? visible + (visible === 1 ? " publication" : " publications") : visible + " of " + papers.length + " publications";
-      empty.textContent = papers.length ? "No publications match your search." : "No publications have been added yet.";
-      empty.hidden = visible !== 0;
+      empty.textContent = papers.length ? "No papers match your search." : "No papers have been added yet.";
+      empty.hidden = hasMatch;
     }
     search.addEventListener("input", filter);
     subject.addEventListener("change", filter);
